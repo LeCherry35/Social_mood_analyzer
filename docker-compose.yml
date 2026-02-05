@@ -46,6 +46,29 @@ services:
   #   depends_on:
   #     - node-api
 
+  # agent:
+  #   build: ./agent
+  #   container_name: agent
+  #   ports:
+  #     - "8000:8000"
+  #   environment:
+  #     PORT: 8000
+  #     MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
+  #     RABBITMQ_URI: amqp://rabbitmq:5672
+  #     ENVIRONMENT: development
+  #     FRONTEND_URL: http://localhost:3000
+  #   depends_on:
+  #     - mongo
+  #     - rabbitmq
+  #   volumes:
+  #     - ./agent:/app
+  #     - /app/__pycache__
+  #   healthcheck:
+  #     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
+  #     interval: 30s
+  #     timeout: 3s
+  #     retries: 3
+
 volumes:
   mongo_data:
   rabbitmq_data:

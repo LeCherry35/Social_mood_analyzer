@@ -40,3 +40,12 @@ tmp/
 
 # Keep example files
 !.env.example
+
+# Python
+agent/.env
+agent/__pycache__/
+agent/*.pyc
+agent/*.pyo
+agent/*.pyd
+agent/.venv/
+agent/venv/
