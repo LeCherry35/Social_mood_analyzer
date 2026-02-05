@@ -1,0 +1,28 @@
+[project]
+name = "external-api-connector"
+version = "0.1.0"
+description = "Unified API connector for external social platforms"
+readme = "README.md"
+authors = [
+    { name = "felk", email = "felkost@ukr.net" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "httpx>=0.28.0",
+    "python-dotenv>=1.0.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+]
+
+[project.scripts]
+api-server = "external_api_connector.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
