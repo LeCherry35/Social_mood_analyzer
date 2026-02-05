@@ -9,6 +9,8 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: imnotthepassword
+    networks:
+      - app-network
 
   rabbitmq:
     image: rabbitmq:3-management
@@ -18,24 +20,24 @@ services:
       - "15672:15672" # Management UI (guest/guest)
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - app-network
 
-  # # Uncomment to run services in Docker instead of locally
   # node-api:
   #   build: ./node-api
   #   container_name: node-api
-  #   ports:
-  #     - "3001:3001"
   #   environment:
   #     PORT: 3001
   #     MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
   #     RABBITMQ_URI: amqp://rabbitmq:5672
-  #     NODE_ENV: development
+  #     NODE_ENV: production
   #   depends_on:
   #     - mongo
   #     - rabbitmq
-  #   volumes:
-  #     - ./node-api:/app
-  #     - /app/node_modules
+  #   expose:
+  #     - "3001"
+  #   networks:
+  #     - app-network
 
   # frontend:
   #   build: ./frontend
@@ -45,24 +47,25 @@ services:
   #     - "3000:80"
   #   depends_on:
   #     - node-api
+  #   networks:
+  #     - app-network
 
   # agent:
   #   build: ./agent
   #   container_name: agent
-  #   ports:
-  #     - "8000:8000"
   #   environment:
   #     PORT: 8000
   #     MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
   #     RABBITMQ_URI: amqp://rabbitmq:5672
-  #     ENVIRONMENT: development
+  #     ENVIRONMENT: production
   #     FRONTEND_URL: http://localhost:3000
   #   depends_on:
   #     - mongo
   #     - rabbitmq
-  #   volumes:
-  #     - ./agent:/app
-  #     - /app/__pycache__
+  #   expose:
+  #     - "8000"
+  #   networks:
+  #     - app-network
   #   healthcheck:
   #     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
   #     interval: 30s
@@ -72,3 +75,7 @@ services:
 volumes:
   mongo_data:
   rabbitmq_data:
+
+networks:
+  app-network:
+    driver: bridge
