@@ -4,7 +4,7 @@ The orchestrator listens to the queue and receives data of the following type fr
 
 ```json
 {
-  "id": "$uuid4",
+  "id": "$uuid",
   "source": "youtube",
   "link": "https://www.youtube.com/watch?v=777dBSVj666",
   "time_gap": "2026-01-25..2026-02-01",
@@ -44,18 +44,21 @@ Identifies and structures the main discussion topics, their hierarchy, and targe
 
 ```json
 {
+  "id": "$uuid",
   "topics": [
     {
+      "topic_id": "$uuid",
       "topic": "pricing_policy_change",  // snake_case, undetermined
       "weight": 0.46,
-      "target": "Apple company",  //undetermined
+      "target": "Apple company",  // undetermined
       "categories": ["Business & Economy", "Technology & Digital Life"],  // [categories.md]
       "keywords": ["keyword1", "keyword2"]
     },
     {
+      "topic_id": "$uuid",
       "topic": "loss_of_trust",  // snake_case, undetermined
       "weight": 0.29,
-      "target": "Apple management",  //undetermined
+      "target": "Apple management",  // undetermined
       "categories": ["Business & Economy"],  // [categories.md]
       "keywords": ["keyword3", "keyword4"]
     }
@@ -79,6 +82,7 @@ A language model can identify this based on markers in speech.
 
 ```json
 {
+  "id": "$uuid",
   "countries": {
     "US": 0.32,
     "unknown": 0.68
@@ -93,6 +97,7 @@ A language model can identify this based on markers in speech.
 or
 ```json
 {
+  "id": "$uuid",
   "countries": {
     "unknown": 1
   },
@@ -112,6 +117,7 @@ Evaluates the conversation’s emotional background, estimating trust level and 
 
 ```json
 {
+  "id": "$uuid",
   "trust_level": 0.67,
   "mood": {
     "positive": 0.48,
@@ -151,7 +157,7 @@ Identifies and structures per-topic emotions, estimating their intensity, pinpoi
       "description": "There is description the emotion and the reason in one sentence."  //undetermined
     }
   ],
-  "dominant_emotions": "anger",
+  "topic_id": "$uuid",
   "target": "company_decision",
   "topic": "Apple management"
 }
@@ -178,7 +184,7 @@ Estimates per-topic stance distribution (support, oppose, neutral, indifferent),
     "neutral": 0.12,
     "indifferent": 0.09
   },
-  "indifference_level": 0.09,
+  "topic_id": "$uuid",
   "target": "company_decision",
   "topic": "Apple management"
 }
@@ -209,6 +215,7 @@ Assesses per-topic polarization, quantifies conflict intensity and communication
     "positive": 0
   },
   "bipolar_structure": true,
+  "topic_id": "$uuid",
   "target": "company_decision",
   "topic": "Apple management"
 }
@@ -226,6 +233,7 @@ or
     "positive": 0.63
   },
   "bipolar_structure": false,
+  "topic_id": "$uuid",
   "target": "company_decision",
   "topic": "Apple management"
 }
@@ -252,7 +260,7 @@ Measures continuous affect along Valence–Arousal–Dominance axes, providing n
     "arousal": 0.41,   // excited ↔ calm
     "dominance": 0.55  // control ↔ submission
   },
-  "confidence": 0.82,
+  "topic_id": "$uuid",
   "topic": "pricing_policy_change",
   "target": "Apple company"
 }
@@ -285,8 +293,130 @@ Maps the competitive context by extracting competitor mentions, comparative sent
   "switching_intent": 0.27,                        // probability of switching away
   "churn_reasons": ["high_price", "slow_support"], // snake_case, reasons extracted from discourse
   "competitive_disadvantage_detected": true,
-  "topic": "pricing_policy_change",                // optional
-  "target": "Apple company"                        // optional
+  "topic_id": "$uuid",
+  "topic": "pricing_policy_change",
+  "target": "Apple company"
+}
+```
+
+## Output
+
+MongoDB has two collections:
+- `sources`
+- `analytics`
+
+The connect between collections is established using the `id` field.
+The `sources` collection stores the source data for analysis (`Input`). 
+The `analytics` collection stores the data collected by the orchestrator.
+
+**Output Example (Document in the `analytics` collection)**
+```json
+{
+  "id": "$uuid",
+  "topics": [
+    {
+      "topic_id": "$uuid",
+      "topic": "pricing_policy_change",
+      "weight": 0.46,
+      "target": "Apple company",
+      "categories": ["Business & Economy", "Technology & Digital Life"],
+      "keywords": ["keyword1", "keyword2"],
+      "emotions": [
+        {
+          "emotion": "Anger",
+          "intensity": 0.78,
+          "cause": "change_of_company_policy",
+          "description": "There is description the emotion and the reason in one sentence."
+        },
+        {
+          "emotion": "Disappointment",
+          "intensity": 0.62,
+          "cause": "change_of_company_policy",
+          "description": "There is description the emotion and the reason in one sentence."
+        }
+      ],
+      "stance_distribution": {
+        "support": 0.18,
+        "oppose": 0.61,
+        "neutral": 0.12,
+        "indifferent": 0.09
+      },
+      "polarization_degree": 0.74,
+      "conflict_intensity": 0.69,
+      "communication_style": {
+        "aggressive": 0.41,
+        "ironic": 0.22,
+        "constructive": 0.19,
+        "passive": 0.18,
+        "positive": 0
+      },
+      "bipolar_structure": true,
+      "vad": {
+        "valence": 0.63,
+        "arousal": 0.41,
+        "dominance": 0.55
+      }
+    },
+    {
+      "topic_id": "$uuid",
+      "topic": "loss_of_trust",
+      "weight": 0.29,
+      "target": "Apple management",
+      "categories": ["Business & Economy"],
+      "keywords": ["keyword3", "keyword4"],
+      "emotions": [
+        {
+          "emotion": "Anger",
+          "intensity": 0.78,
+          "cause": "change_of_company_policy",
+          "description": "There is description the emotion and the reason in one sentence."
+        },
+        {
+          "emotion": "Disappointment",
+          "intensity": 0.62,
+          "cause": "change_of_company_policy",
+          "description": "There is description the emotion and the reason in one sentence."
+        }
+      ],
+      "stance_distribution": {
+        "support": 0.18,
+        "oppose": 0.61,
+        "neutral": 0.12,
+        "indifferent": 0.09
+      },
+      "polarization_degree": 0.74,
+      "conflict_intensity": 0.69,
+      "communication_style": {
+        "aggressive": 0.41,
+        "ironic": 0.22,
+        "constructive": 0.19,
+        "passive": 0.18,
+        "positive": 0
+      },
+      "bipolar_structure": true,
+      "vad": {
+        "valence": 0.63,
+        "arousal": 0.41,
+        "dominance": 0.55
+      }
+    }
+  ],
+  "dominant_topic": "pricing_policy_change",
+  "countries": {
+    "US": 0.32,
+    "unknown": 0.68
+  },
+  "languages": {
+    "en": 0.54,
+    "de": 0.31,
+    "uk": 0.15
+  },
+  "trust_level": 0.67,
+  "mood": {
+    "positive": 0.48,
+    "neutral": 0.34,
+    "negative": 0.18
+  }
 }
 ```
 
