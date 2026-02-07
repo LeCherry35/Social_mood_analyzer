@@ -132,7 +132,7 @@ function Dashboard() {
               precision={0}
               suffix="%"
               prefix={avgTrustLevel > 0.6 ? <ArrowUpOutlined style={{ color: '#00C49F' }} /> : <ArrowDownOutlined style={{ color: '#FF8042' }} />}
-              valueStyle={{ color: avgTrustLevel > 0.6 ? '#00C49F' : '#FF8042' }}
+              styles={{ content: { color: avgTrustLevel > 0.6 ? '#00C49F' : '#FF8042' } }}
             />
             <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
               {avgTrustLevel > 0.6 ? 'High' : avgTrustLevel > 0.4 ? 'Medium' : 'Low'} trust across threads
@@ -144,7 +144,7 @@ function Dashboard() {
             <Statistic
               title="Total Comment Threads"
               value={totalThreads}
-              valueStyle={{ color: '#667eea' }}
+              styles={{ content: { color: '#667eea' } }}
             />
             <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
               Analyzed discussions
@@ -156,7 +156,7 @@ function Dashboard() {
             <Statistic
               title="Unique Topics"
               value={Object.keys(allTopics).length}
-              valueStyle={{ color: '#667eea' }}
+              styles={{ content: { color: '#667eea' } }}
             />
             <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
               Discussion themes identified
@@ -168,7 +168,7 @@ function Dashboard() {
             <Statistic
               title="Overall Sentiment"
               value={avgMood.positive > avgMood.negative ? 'Positive' : 'Negative'}
-              valueStyle={{ color: avgMood.positive > avgMood.negative ? '#00C49F' : '#FF8042' }}
+              styles={{ content: { color: avgMood.positive > avgMood.negative ? '#00C49F' : '#FF8042' } }}
             />
             <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
               {(Math.max(avgMood.positive, avgMood.negative) * 100).toFixed(0)}% average sentiment

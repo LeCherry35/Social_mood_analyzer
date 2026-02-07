@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
-const healthRoutes = require('./routes/health');
+const routes = require('./routes/routes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -30,8 +30,7 @@ app.get('/', (req, res) => {
   });
 });
 
-app.use('/', healthRoutes);
-app.use('/api', healthRoutes);
+app.use('/', routes);
 
 app.use((req, res) => {
   res.status(404).json({
