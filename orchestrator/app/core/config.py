@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     MONGODB_SOURCES_COLLECTION: str = "sources"
 
     # Agents
-    AGENTS_BASE_URL: str = "http://agents:8001/"
+    AGENTS_BASE_URL: str = "http://agents:8000/"
     TOPIC_AGENT: str = "topic"
     GEO_LANGUAGE_AGENT: str = "geo_language"
     CONTEXT_MOOD_AGENT: str = "context_mood"

@@ -153,9 +153,6 @@ class AgentsPipeline:
 
     async def persist(self, analytics_doc: Dict[str, Any]) -> None:
         """Persist original doc into sources and analytics document into analytics collection"""
-        if not self.sources_col or not self.analytics_col:
-            raise RuntimeError("MongoDB collections are not initialized in app.state")
-
         inserted_sources = await self.sources_col.insert_one(self.doc)
         logger.info(f"Inserted document into MongoDB (sources): _id={inserted_sources.inserted_id}")
 
