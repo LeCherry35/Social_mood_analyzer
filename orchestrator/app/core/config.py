@@ -22,6 +22,17 @@ class Settings(BaseSettings):
     MONGODB_ANALYTICS_COLLECTION: str = "analytics"
     MONGODB_SOURCES_COLLECTION: str = "sources"
 
+    # Agents
+    AGENTS_BASE_URL: str = "http://agents:8001/"
+    TOPIC_AGENT: str = "topic"
+    GEO_LANGUAGE_AGENT: str = "geo_language"
+    CONTEXT_MOOD_AGENT: str = "context_mood"
+    EMOTION_AGENT: str = "emotion"
+    STANCE_AGENT: str = "stance"
+    POLARIZATION_AGENT: str = "polarization"
+    AFFECTIVE_DIMENSIONS_AGENT: str = "affective_dimensions"
+    COMPETITIVE_AGENT: str = "competitive"
+
     model_config = SettingsConfigDict(
         env_file=str(PROJECT_ROOT / ".env"),
         env_file_encoding="utf-8"

@@ -4,16 +4,17 @@ import traceback
 from typing import Any, Dict, Optional
 
 import aio_pika
-from aio_pika import Message, DeliveryMode, RobustChannel, RobustConnection
+from aio_pika import Message, DeliveryMode
 from aio_pika.abc import AbstractIncomingMessage
 from fastapi import FastAPI
 
+from app.services.pipeline import AgentsPipeline
 from app.core import logger
 from app.core.config import settings
 from app.utils import utc_now_iso, parse_message_body
 
 
-async def _publish_to_dlq(channel: RobustChannel, message: AbstractIncomingMessage, reason: str, error: Optional[Exception] = None):
+async def _publish_to_dlq(channel, message: AbstractIncomingMessage, reason: str, error: Optional[Exception] = None):
     # Publish message to DLQ through default exchange using DLQ queue as routing key
     try:
         original_body = message.body.decode("utf-8", errors="replace")
@@ -51,7 +52,7 @@ async def _publish_to_dlq(channel: RobustChannel, message: AbstractIncomingMessa
         logger.error(f"Failed to publish to DLQ: {e}")
 
 
-async def _connect_with_retries(uri: str) -> RobustConnection:
+async def _connect_with_retries(uri: str):
     # Try to connect with exponential backoff; cancel-safe
     delay = 1.0
     max_delay = 20.0
@@ -74,9 +75,9 @@ async def run_rabbit_consumer(app: FastAPI):
     On any processing error, publish to DLQ and ACK the original message.
     """
     # Establish robust connection with retries (auto-reconnect afterward)
-    connection: RobustConnection = await _connect_with_retries(settings.RABBITMQ_URI)
+    connection = await _connect_with_retries(settings.RABBITMQ_URI)
     app.state.rabbit_connection = connection
-    channel: RobustChannel = await connection.channel()
+    channel = await connection.channel()
     await channel.set_qos(prefetch_count=settings.RABBITMQ_PREFETCH)
 
     # Ensure main queue and DLQ exist (declare once and reuse the returned queue for consuming)
@@ -108,18 +109,12 @@ async def run_rabbit_consumer(app: FastAPI):
                 await message.ack()
                 return
 
-            # Attach metadata for traceability
-            doc["_meta"] = {
-                "source_queue": settings.RABBITMQ_QUEUE,
-                "delivery_tag": message.delivery_tag,
-                "routing_key": message.routing_key,
-                "exchange": message.exchange,
-                "received_at": utc_now_iso(),
-            }
-
-            # Insert into MongoDB (sources collection only on success)
-            result = await app.state.mongo_sources_col.insert_one(doc)
-            logger.info(f"Inserted document into MongoDB (sources): _id={result.inserted_id}")
+            pipeline = AgentsPipeline(app=app, doc=doc)
+            result = await pipeline()
+            if not result:
+                await _publish_to_dlq(channel, message, reason="pipline_return_null", error=None)
+                await message.ack()
+                return
 
             # Success — ACK original message
             await message.ack()

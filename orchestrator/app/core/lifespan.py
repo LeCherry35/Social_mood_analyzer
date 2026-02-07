@@ -44,7 +44,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize MongoDB client
     app.state.mongo_client = AsyncIOMotorClient(settings.MONGODB_URI)
     app.state.mongo_db = app.state.mongo_client[settings.MONGODB_DATABASE]
-    # Prepare collections (sources and analytics)
+    # Prepare collections
     await _ensure_mongo_collections(app.state.mongo_db)
     app.state.mongo_sources_col = app.state.mongo_db[settings.MONGODB_SOURCES_COLLECTION]
     app.state.mongo_analytics_col = app.state.mongo_db[settings.MONGODB_ANALYTICS_COLLECTION]
