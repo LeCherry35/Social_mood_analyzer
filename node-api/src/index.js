@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const healthRoutes = require('./routes/health');
+const analyticsRoutes = require('./routes/analytics');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -32,6 +33,7 @@ app.get('/', (req, res) => {
 
 app.use('/', healthRoutes);
 app.use('/api', healthRoutes);
+app.use('/api', analyticsRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
