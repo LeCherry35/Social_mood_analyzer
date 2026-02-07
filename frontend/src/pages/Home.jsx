@@ -24,7 +24,7 @@ function Home() {
   }
 
   return (
-    <div styles={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
+    <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
       <h2>Welcome to Social Mood Analyzer</h2>
       <p>This platform analyzes social media comments and articles to provide insights into public sentiment, emotions, and trends.</p>
 
@@ -35,16 +35,16 @@ function Home() {
 
         {error && (
           <div>
-            <p styles={{ color: 'red' }}>Error: {error}</p>
+            <p style={{ color: 'red' }}>Error: {error}</p>
             <button onClick={fetchHealth}>Retry</button>
           </div>
         )}
 
         {health && !loading && (
-          <div styles={{ textAlign: 'left' }}>
-            <p><strong>Status:</strong> <span styles={{ color: health.status === 'ok' ? 'green' : 'red' }}>{health.status}</span></p>
+          <div style={{ textAlign: 'left' }}>
+            <p><strong>Status:</strong> <span style={{ color: health.status === 'ok' ? 'green' : 'red' }}>{health.status}</span></p>
             <p><strong>Environment:</strong> {health.environment}</p>
-            <p><strong>MongoDB:</strong> <span styles={{ color: health.mongodb === 'connected' ? 'green' : 'red' }}>{health.mongodb}</span></p>
+            <p><strong>MongoDB:</strong> <span style={{ color: health.mongodb === 'connected' ? 'green' : 'red' }}>{health.mongodb}</span></p>
             <p><strong>Uptime:</strong> {Math.round(health.uptime)}s</p>
             <p><strong>Timestamp:</strong> {new Date(health.timestamp).toLocaleString()}</p>
             <button onClick={fetchHealth}>Refresh</button>

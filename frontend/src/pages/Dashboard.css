@@ -43,7 +43,28 @@
   font-size: 1rem;
   border: 2px solid #ddd;
   border-radius: 5px;
-  min-width: 300px;
+  min-width: 400px;
+}
+
+.source-info {
+  background: white;
+  padding: 20px;
+  margin: 20px 0;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+.source-info h3 {
+  margin: 0 0 10px 0;
+  color: #333;
+  font-size: 1.3rem;
+}
+
+.source-info p {
+  margin: 0;
+  color: #666;
+  font-size: 0.95rem;
 }
 
 .metrics-grid {
@@ -86,6 +107,12 @@
   text-transform: capitalize;
 }
 
+.metric-label {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: #999;
+}
+
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
@@ -116,9 +143,63 @@
 
 .topics-section > h2 {
   color: #333;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
   padding-bottom: 10px;
   border-bottom: 3px solid #667eea;
+}
+
+.section-description {
+  color: #666;
+  margin-bottom: 20px;
+  font-style: italic;
+}
+
+.thread-card {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 15px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.thread-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.thread-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.thread-header h3 {
+  margin: 0;
+  color: #667eea;
+  font-size: 1.1rem;
+  text-transform: capitalize;
+}
+
+.thread-metrics {
+  display: flex;
+  gap: 15px;
+}
+
+.thread-metric {
+  background: #f8f9fa;
+  padding: 5px 12px;
+  border-radius: 5px;
+  font-size: 0.9rem;
+  color: #555;
+  font-weight: 500;
+}
+
+.thread-details {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 2px solid #f0f0f0;
 }
 
 .topic-card {
@@ -129,13 +210,14 @@
   margin-bottom: 20px;
 }
 
-.topic-header h3 {
+.topic-header h3, .topic-header h4 {
   margin: 0 0 10px 0;
   color: #333;
   display: flex;
   justify-content: space-between;
   align-items: center;
   text-transform: capitalize;
+  font-size: 1rem;
 }
 
 .topic-weight {
@@ -169,10 +251,10 @@
   margin-bottom: 20px;
 }
 
-.detail-section h4 {
+.detail-section h4, .detail-section h5 {
   margin: 0 0 10px 0;
   color: #555;
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
 .tags {
