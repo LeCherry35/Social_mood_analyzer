@@ -1,0 +1,31 @@
+from pathlib import Path
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    INFERENCE_API_KEY: str | None = None
+
+    model_config = SettingsConfigDict(
+        env_file=str(PROJECT_ROOT / ".env"),
+        env_file_encoding="utf-8"
+    )
+
+    @model_validator(mode="after")
+    def check_required_fields(self):
+        required_fields = ["INFERENCE_API_KEY"]
+        missing = [
+            field for field in required_fields if not getattr(self, field) or not str(getattr(self, field)).strip()
+        ]
+        if missing:
+            raise ValueError(
+                f"The following environment variables are required and must not be empty: "
+                f"{', '.join(missing)}"
+            )
+        return self
+
+
+settings = Settings()
