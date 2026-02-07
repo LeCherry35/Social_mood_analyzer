@@ -55,7 +55,7 @@ class AgentsPipeline:
         self.analytics_col = getattr(self.app.state, "mongo_analytics_col", None)
 
     def validate_input(self) -> None:
-        # Validate existence of content; raise exception if invalid
+        """Validate existence of content; raise exception if invalid"""
         if not self.content:
             logger.info(f"No texts found for {self.doc_id}")
             raise ValueError("No content found")
@@ -63,14 +63,14 @@ class AgentsPipeline:
         self.texts = json.dumps(self.content, indent=2, ensure_ascii=False)
 
     def build_first_step_payload(self) -> Dict[str, Any]:
-        # Prepare payload shared across first-stage agents
+        """Prepare payload shared across first-stage agents"""
         return {
             "id": self.doc_id,
             "content": self.texts,
         }
 
     async def call_first_stage_agents(self, payload: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
-        # Call Topic, GeoLanguage, ContextMood in parallel
+        """Call Topic, GeoLanguage, ContextMood in parallel"""
         tasks = [
             self.call_agent(url=f"{self.base_url}{settings.TOPIC_AGENT}", payload=payload),
             self.call_agent(url=f"{self.base_url}{settings.GEO_LANGUAGE_AGENT}", payload=payload),
@@ -83,7 +83,7 @@ class AgentsPipeline:
         return topic_result, geo_lang_result, context_mood_result
 
     async def _enrich_single_topic(self, topic: Dict[str, Any]) -> Dict[str, Any]:
-        # Call second-stage agents for a single topic in parallel and merge results into topic
+        """Call second-stage agents for a single topic in parallel and merge results into topic"""
         second_step_data = {
             "topic_id": topic.get("topic_id"),
             "topic": topic,
@@ -119,7 +119,7 @@ class AgentsPipeline:
         return topic
 
     async def enrich_topics(self, topic_result: Dict[str, Any]) -> Dict[str, Any]:
-        # Enrich each topic by calling second-stage agents in parallel per topic
+        """Enrich each topic by calling second-stage agents in parallel per topic"""
         topics: List[Dict[str, Any]] = list(topic_result.get("topics") or [])
         if not topics:
             logger.info("No topics to enrich.")
@@ -141,7 +141,7 @@ class AgentsPipeline:
         return topic_result
 
     def assemble_analytics(self) -> Dict[str, Any]:
-        # Assemble final analytics document for storage
+        """Assemble final analytics document for storage"""
         analytics: Dict[str, Any] = {"id": self.doc_id}
         if self.topic_result:
             analytics.update(self.topic_result)
@@ -152,7 +152,7 @@ class AgentsPipeline:
         return analytics
 
     async def persist(self, analytics_doc: Dict[str, Any]) -> None:
-        # Persist original doc into sources and analytics document into analytics collection
+        """Persist original doc into sources and analytics document into analytics collection"""
         if not self.sources_col or not self.analytics_col:
             raise RuntimeError("MongoDB collections are not initialized in app.state")
 
@@ -163,7 +163,7 @@ class AgentsPipeline:
         logger.info(f"Inserted document into MongoDB (analytics): _id={inserted_analytics.inserted_id}")
 
     async def __call__(self) -> bool:
-        # Orchestrate the full pipeline; return True if success, False otherwise
+        """Orchestrate the full pipeline; return True if success, False otherwise"""
         try:
             self.validate_input()
             first_payload = self.build_first_step_payload()
