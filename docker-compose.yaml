@@ -1,0 +1,161 @@
+# ============================================================
+# Social Mood Analyzer — Docker Compose
+# ============================================================
+#
+# Сервіси:
+#   mongo     — MongoDB (persistent storage)
+#   rabbitmq  — RabbitMQ (message broker)
+#   parser    — External API Connector (FastAPI, producer)
+#   worker    — Ingestion Worker (consumer: RabbitMQ → MongoDB)
+#
+# Запуск:
+#   docker compose up -d
+#   docker compose logs -f parser worker
+#
+# Endpoints:
+#   Parser API docs:     http://localhost:8000/docs
+#   RabbitMQ Management: http://localhost:15672 (guest/guest)
+#
+# ============================================================
+
+services:
+
+  # ── MongoDB ──────────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: imnotthepassword
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')", "--quiet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── RabbitMQ ─────────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    user: "999:999"
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # Management UI (guest/guest)
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    environment:
+      RABBITMQ_ERLANG_COOKIE: "social-mood-cookie"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ── Parser (Producer) ───────────────────────────────────────
+  # FastAPI сервіс: збір коментарів з YouTube/Facebook → RabbitMQ
+  parser:
+    build: ./parser
+    container_name: parser
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./parser/.env
+    environment:
+      # Override для docker-network (замість localhost)
+      RABBITMQ_URI: amqp://guest:guest@rabbitmq:5672/
+      MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
+      ENVIRONMENT: production
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # ── Worker (Consumer) ───────────────────────────────────────
+  # RabbitMQ consumer → MongoDB ingestion
+  worker:
+    build: ./worker
+    container_name: worker
+    environment:
+      RABBITMQ_URI: amqp://guest:guest@rabbitmq:5672/
+      MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
+      RABBITMQ_QUEUE: comments.q
+      MONGO_DB_NAME: social_mood_analyzer
+      MONGO_COLLECTION: comments_raw
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # ── Закоментовані сервіси (для подальшої інтеграції) ────────
+
+  # node-api:
+  #   build: ./node-api
+  #   container_name: node-api
+  #   environment:
+  #     PORT: 3001
+  #     MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
+  #     RABBITMQ_URI: amqp://rabbitmq:5672
+  #     NODE_ENV: production
+  #   depends_on:
+  #     mongo:
+  #       condition: service_healthy
+  #     rabbitmq:
+  #       condition: service_healthy
+  #   expose:
+  #     - "3001"
+  #   networks:
+  #     - app-network
+
+  # frontend:
+  #   build: ./frontend
+  #   platform: linux/amd64
+  #   container_name: frontend
+  #   ports:
+  #     - "3000:80"
+  #   depends_on:
+  #     - node-api
+  #   networks:
+  #     - app-network
+
+  # agent:
+  #   build: ./agent
+  #   container_name: agent
+  #   environment:
+  #     PORT: 8000
+  #     MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
+  #     RABBITMQ_URI: amqp://rabbitmq:5672
+  #     ENVIRONMENT: production
+  #     FRONTEND_URL: http://localhost:3000
+  #   depends_on:
+  #     mongo:
+  #       condition: service_healthy
+  #     rabbitmq:
+  #       condition: service_healthy
+  #   expose:
+  #     - "8000"
+  #   networks:
+  #     - app-network
+
+volumes:
+  mongo_data:
+  rabbitmq_data:
+
+networks:
+  app-network:
+    driver: bridge

@@ -1,0 +1,11 @@
+# Ingestion Worker dependencies
+# Мінімальний набір — лише те що потрібно consumer'у
+
+# RabbitMQ async consumer
+aio-pika>=9.0.0
+
+# MongoDB async driver
+motor>=3.3.0
+
+# Data validation
+pydantic>=2.0.0
