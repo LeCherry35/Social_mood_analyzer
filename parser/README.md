@@ -7,7 +7,7 @@ Client ──▶ Parser (:8000) ──▶ RabbitMQ ──▶ Worker ──▶ Mo
                └── YouTube/Facebook APIs                 └── comments_raw
 ```
 
-[Архітектурне рішення](https://drive.google.com/file/d/1qEEmQI5HcPDL9m1rQiMKE63uy82Rm3wk/view?usp=sharing)
+
 
 ## Структура проєкту
 ```
