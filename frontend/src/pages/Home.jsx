@@ -107,7 +107,7 @@ function Home() {
               block
               style={{ height: '40px' }}
             >
-              {loading ? 'Processing...' : 'Submit'}
+              {loading ? 'Processing...' : 'Start research'}
             </Button>
           </Space>
         </Card>
