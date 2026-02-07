@@ -64,7 +64,7 @@ function Home() {
           title={
             <Space>
               <DatabaseOutlined />
-              <span>Enter your request below</span>
+              <span>Enter your request</span>
             </Space>
           }>
           <Space orientation="vertical" style={{ width: '100%' }} size="middle">
