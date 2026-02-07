@@ -4,7 +4,8 @@ import {
   BarChart, Bar, PieChart, Pie,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, Cell, ResponsiveContainer
 } from 'recharts';
-import './Dashboard.css';
+import { Card, Row, Col, Statistic, Collapse, Tag, Progress, Space, Divider, Typography } from 'antd';
+import { ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
 
@@ -111,230 +112,289 @@ function Dashboard() {
   ];
 
   return (
-    <div className="dashboard">
-      <header className="dashboard-header">
-        <h1>Apple Product Discussion - Aggregate Sentiment Analysis</h1>
-        <p>Analyzing {totalThreads} comment threads discussing various Apple topics</p>
-      </header>
+    <div style={{ padding: '0 0 40px 0' }}>
+      <Card style={{ marginBottom: '30px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white', border: 'none' }}>
+        <Typography.Title level={2} style={{ color: 'white', margin: 0 }}>
+          Apple Product Discussion - Aggregate Sentiment Analysis
+        </Typography.Title>
+        <Typography.Paragraph style={{ color: 'rgba(255, 255, 255, 0.9)', marginTop: '10px', marginBottom: 0 }}>
+          Analyzing {totalThreads} comment threads discussing various Apple topics
+        </Typography.Paragraph>
+      </Card>
 
       {/* Aggregate Metrics */}
-      <div className="metrics-grid">
-        <div className="metric-card">
-          <h3>Average Trust Level</h3>
-          <div className="metric-value" style={{ color: avgTrustLevel > 0.6 ? '#00C49F' : '#FF8042' }}>
-            {(avgTrustLevel * 100).toFixed(0)}%
-          </div>
-          <p className="metric-label">{avgTrustLevel > 0.6 ? 'High' : avgTrustLevel > 0.4 ? 'Medium' : 'Low'} trust across threads</p>
-        </div>
-        <div className="metric-card">
-          <h3>Total Comment Threads</h3>
-          <div className="metric-value">
-            {totalThreads}
-          </div>
-          <p className="metric-label">Analyzed discussions</p>
-        </div>
-        <div className="metric-card">
-          <h3>Unique Topics</h3>
-          <div className="metric-value">
-            {Object.keys(allTopics).length}
-          </div>
-          <p className="metric-label">Discussion themes identified</p>
-        </div>
-        <div className="metric-card">
-          <h3>Overall Sentiment</h3>
-          <div className="metric-value small" style={{
-            color: avgMood.positive > avgMood.negative ? '#00C49F' : '#FF8042'
-          }}>
-            {avgMood.positive > avgMood.negative ? 'Positive' : 'Negative'}
-          </div>
-          <p className="metric-label">{(Math.max(avgMood.positive, avgMood.negative) * 100).toFixed(0)}% average sentiment</p>
-        </div>
-      </div>
+      <Row gutter={[16, 16]} style={{ marginBottom: '30px' }}>
+        <Col xs={24} sm={12} lg={6}>
+          <Card>
+            <Statistic
+              title="Average Trust Level"
+              value={avgTrustLevel * 100}
+              precision={0}
+              suffix="%"
+              prefix={avgTrustLevel > 0.6 ? <ArrowUpOutlined style={{ color: '#00C49F' }} /> : <ArrowDownOutlined style={{ color: '#FF8042' }} />}
+              valueStyle={{ color: avgTrustLevel > 0.6 ? '#00C49F' : '#FF8042' }}
+            />
+            <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
+              {avgTrustLevel > 0.6 ? 'High' : avgTrustLevel > 0.4 ? 'Medium' : 'Low'} trust across threads
+            </div>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card>
+            <Statistic
+              title="Total Comment Threads"
+              value={totalThreads}
+              valueStyle={{ color: '#667eea' }}
+            />
+            <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
+              Analyzed discussions
+            </div>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card>
+            <Statistic
+              title="Unique Topics"
+              value={Object.keys(allTopics).length}
+              valueStyle={{ color: '#667eea' }}
+            />
+            <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
+              Discussion themes identified
+            </div>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card>
+            <Statistic
+              title="Overall Sentiment"
+              value={avgMood.positive > avgMood.negative ? 'Positive' : 'Negative'}
+              valueStyle={{ color: avgMood.positive > avgMood.negative ? '#00C49F' : '#FF8042' }}
+            />
+            <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
+              {(Math.max(avgMood.positive, avgMood.negative) * 100).toFixed(0)}% average sentiment
+            </div>
+          </Card>
+        </Col>
+      </Row>
 
       {/* Charts Grid */}
-      <div className="charts-grid">
-
+      <Row gutter={[16, 16]} style={{ marginBottom: '30px' }}>
         {/* Topic Frequency Across All Threads */}
-        <div className="chart-card full-width">
-          <h3>Topic Frequency Across All Comment Threads</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={topicFrequencyData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="topic" angle={-45} textAnchor="end" height={100} />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="count" fill="#667eea" name="Times Mentioned" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <Col xs={24}>
+          <Card title="Topic Frequency Across All Comment Threads">
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={topicFrequencyData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="topic" angle={-45} textAnchor="end" height={100} />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="count" fill="#667eea" name="Times Mentioned" />
+              </BarChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
 
         {/* Sentiment Trend Across Threads */}
-        <div className="chart-card full-width">
-          <h3>Sentiment Distribution Across Comment Threads</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={moodTrendData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="thread" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="positive" fill="#00C49F" name="Positive %" />
-              <Bar dataKey="neutral" fill="#FFBB28" name="Neutral %" />
-              <Bar dataKey="negative" fill="#FF8042" name="Negative %" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <Col xs={24}>
+          <Card title="Sentiment Distribution Across Comment Threads">
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={moodTrendData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="thread" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="positive" fill="#00C49F" name="Positive %" />
+                <Bar dataKey="neutral" fill="#FFBB28" name="Neutral %" />
+                <Bar dataKey="negative" fill="#FF8042" name="Negative %" />
+              </BarChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
 
         {/* Country Distribution */}
-        <div className="chart-card">
-          <h3>Geographic Distribution</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={countryData}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, value }) => `${name}: ${value}%`}
-                outerRadius={80}
-                fill="#8884d8"
-                dataKey="value"
-              >
-                {countryData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
+        <Col xs={24} sm={12}>
+          <Card title="Geographic Distribution">
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={countryData}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, value }) => `${name}: ${value}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {countryData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
 
         {/* Language Distribution */}
-        <div className="chart-card">
-          <h3>Language Distribution</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={languageData}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, value }) => `${name}: ${value}%`}
-                outerRadius={80}
-                fill="#8884d8"
-                dataKey="value"
-              >
-                {languageData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
+        <Col xs={24} sm={12}>
+          <Card title="Language Distribution">
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={languageData}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, value }) => `${name}: ${value}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {languageData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
 
         {/* Aggregate Stance Distribution */}
-        <div className="chart-card">
-          <h3>Overall Stance Distribution</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={[
-                  { name: 'Support', value: stanceData[0].support },
-                  { name: 'Oppose', value: stanceData[0].oppose },
-                  { name: 'Neutral', value: stanceData[0].neutral },
-                  { name: 'Indifferent', value: stanceData[0].indifferent }
-                ]}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, value }) => `${name}: ${value}%`}
-                outerRadius={80}
-                dataKey="value"
-              >
-                {[0, 1, 2, 3].map((index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-
-      </div>
+        <Col xs={24} sm={12}>
+          <Card title="Overall Stance Distribution">
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={[
+                    { name: 'Support', value: stanceData[0].support },
+                    { name: 'Oppose', value: stanceData[0].oppose },
+                    { name: 'Neutral', value: stanceData[0].neutral },
+                    { name: 'Indifferent', value: stanceData[0].indifferent }
+                  ]}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, value }) => `${name}: ${value}%`}
+                  outerRadius={80}
+                  dataKey="value"
+                >
+                  {[0, 1, 2, 3].map((index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
+      </Row>
 
       {/* Individual Thread Analysis */}
-      <div className="topics-section">
-        <h2>Individual Comment Thread Analysis</h2>
-        <p className="section-description">Click on any thread to expand and see detailed analysis</p>
+      <Card style={{ marginTop: '30px' }}>
+        <Typography.Title level={3}>Individual Comment Thread Analysis</Typography.Title>
+        <Typography.Paragraph type="secondary">
+          Click on any thread to expand and see detailed analysis
+        </Typography.Paragraph>
+        <Divider style={{ margin: '16px 0' }} />
 
-        {mockAnalyticsData.map((thread, threadIndex) => (
-          <div key={thread.id} className="thread-card" onClick={() => setSelectedAnalysis(selectedAnalysis === thread.id ? null : thread.id)}>
-            <div className="thread-header">
-              <h3>Thread {threadIndex + 1}: {thread.dominant_topic.replace(/_/g, ' ')}</h3>
-              <div className="thread-metrics">
-                <span className="thread-metric">Trust: {(thread.trust_level * 100).toFixed(0)}%</span>
-                <span className="thread-metric">Mood: {thread.mood.positive > thread.mood.negative ? '😊 Positive' : '😟 Negative'}</span>
-                <span className="thread-metric">{thread.topics.length} topics</span>
-              </div>
-            </div>
-
-            {selectedAnalysis === thread.id && (
-              <div className="thread-details">
+        <Collapse
+          items={mockAnalyticsData.map((thread, threadIndex) => ({
+            key: thread.id,
+            label: (
+              <Space>
+                <Typography.Text strong>
+                  Thread {threadIndex + 1}: {thread.dominant_topic.replace(/_/g, ' ')}
+                </Typography.Text>
+                <Tag color={thread.trust_level > 0.6 ? 'green' : 'orange'}>
+                  Trust: {(thread.trust_level * 100).toFixed(0)}%
+                </Tag>
+                <Tag color={thread.mood.positive > thread.mood.negative ? 'blue' : 'red'}>
+                  {thread.mood.positive > thread.mood.negative ? '😊 Positive' : '😟 Negative'}
+                </Tag>
+                <Tag>{thread.topics.length} topics</Tag>
+              </Space>
+            ),
+            children: (
+              <Space direction="vertical" style={{ width: '100%' }} size="large">
                 {thread.topics.map((topic, index) => (
-                  <div key={topic.topic_id} className="topic-card">
-                    <div className="topic-header">
-                      <h4>
-                        {index + 1}. {topic.topic.replace(/_/g, ' ')}
-                        <span className="topic-weight">Weight: {(topic.weight * 100).toFixed(0)}%</span>
-                      </h4>
-                      <div className="topic-meta">
-                        <span>Target: <strong>{topic.target}</strong></span>
-                        <span>Polarization: <strong>{(topic.polarization_degree * 100).toFixed(0)}%</strong></span>
-                        <span>Conflict: <strong>{(topic.conflict_intensity * 100).toFixed(0)}%</strong></span>
+                  <Card key={topic.topic_id} size="small" style={{ background: '#fafafa' }}>
+                    <Space direction="vertical" style={{ width: '100%' }} size="middle">
+                      <div>
+                        <Space>
+                          <Typography.Text strong>
+                            {index + 1}. {topic.topic.replace(/_/g, ' ')}
+                          </Typography.Text>
+                          <Tag color="purple">{(topic.weight * 100).toFixed(0)}% Weight</Tag>
+                        </Space>
+                        <Divider style={{ margin: '8px 0' }} />
+                        <Row gutter={16}>
+                          <Col span={8}>
+                            <Typography.Text>
+                              <strong>Target:</strong> {topic.target}
+                            </Typography.Text>
+                          </Col>
+                          <Col span={8}>
+                            <Typography.Text>
+                              <strong>Polarization:</strong> {(topic.polarization_degree * 100).toFixed(0)}%
+                            </Typography.Text>
+                          </Col>
+                          <Col span={8}>
+                            <Typography.Text>
+                              <strong>Conflict:</strong> {(topic.conflict_intensity * 100).toFixed(0)}%
+                            </Typography.Text>
+                          </Col>
+                        </Row>
                       </div>
-                    </div>
 
-                    <div className="topic-details">
-                      <div className="detail-section">
-                        <h5>Categories</h5>
-                        <div className="tags">
+                      <div>
+                        <Typography.Text strong>Categories</Typography.Text>
+                        <Space wrap style={{ marginTop: '8px' }}>
                           {topic.categories.map((cat, i) => (
-                            <span key={i} className="tag">{cat}</span>
+                            <Tag key={i} color="blue">{cat}</Tag>
                           ))}
-                        </div>
+                        </Space>
                       </div>
 
-                      <div className="detail-section">
-                        <h5>Keywords</h5>
-                        <div className="tags">
+                      <div>
+                        <Typography.Text strong>Keywords</Typography.Text>
+                        <Space wrap style={{ marginTop: '8px' }}>
                           {topic.keywords.map((keyword, i) => (
-                            <span key={i} className="tag keyword">{keyword}</span>
+                            <Tag key={i} color="orange">{keyword}</Tag>
                           ))}
-                        </div>
+                        </Space>
                       </div>
 
-                      <div className="detail-section">
-                        <h5>Emotions Detected</h5>
+                      <div>
+                        <Typography.Text strong>Emotions Detected</Typography.Text>
+                        <Divider style={{ margin: '8px 0' }} />
                         {topic.emotions.map((emotion, i) => (
-                          <div key={i} className="emotion-item">
-                            <div className="emotion-header">
-                              <strong>{emotion.emotion}</strong>
-                              <span className="intensity">Intensity: {(emotion.intensity * 100).toFixed(0)}%</span>
-                            </div>
-                            <p className="emotion-description">{emotion.description}</p>
+                          <div key={i} style={{ marginBottom: '12px', paddingBottom: '12px', borderBottom: i < topic.emotions.length - 1 ? '1px solid #e0e0e0' : 'none' }}>
+                            <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                              <Typography.Text strong>{emotion.emotion}</Typography.Text>
+                              <Progress
+                                type="circle"
+                                percent={Math.round(emotion.intensity * 100)}
+                                width={50}
+                              />
+                            </Space>
+                            <Typography.Paragraph style={{ marginTop: '8px', marginBottom: 0, color: '#666' }}>
+                              {emotion.description}
+                            </Typography.Paragraph>
                           </div>
                         ))}
                       </div>
-                    </div>
-                  </div>
+                    </Space>
+                  </Card>
                 ))}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+              </Space>
+            ),
+          }))}
+        />
+      </Card>
     </div>
   );
 }

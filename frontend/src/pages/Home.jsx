@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react'
+import { Card, Spin, Alert, Button, Descriptions, Tag, Row, Col, Typography, Space } from 'antd'
+import { DatabaseOutlined, HeartOutlined, ReloadOutlined } from '@ant-design/icons'
 import { getHealth } from '../services/api'
+
+const { Title, Paragraph } = Typography
 
 function Home() {
   const [health, setHealth] = useState(null)
@@ -24,34 +28,86 @@ function Home() {
   }
 
   return (
-    <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
-      <h2>Welcome to Social Mood Analyzer</h2>
-      <p>This platform analyzes social media comments and articles to provide insights into public sentiment, emotions, and trends.</p>
+    <Row gutter={[24, 24]} style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '40px' }}>
+      <Col xs={24}>
+        <Card>
+          <Space direction="vertical" size="large" style={{ width: '100%' }}>
+            <div>
+              <Title level={2}>Welcome to Social Mood Analyzer</Title>
+              <Paragraph>
+                This platform analyzes social media comments and articles to provide insights into public sentiment, emotions, and trends.
+              </Paragraph>
+            </div>
+          </Space>
+        </Card>
+      </Col>
 
-      <div className="card">
-        <h2>Backend Health Status</h2>
+      <Col xs={24}>
+        <Card
+          title={
+            <Space>
+              <DatabaseOutlined />
+              <span>Backend Health Status</span>
+            </Space>
+          }
+          extra={
+            <Button
+              type="primary"
+              icon={<ReloadOutlined />}
+              onClick={fetchHealth}
+              loading={loading}
+            >
+              Refresh
+            </Button>
+          }
+        >
+          {loading && (
+            <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+              <Spin size="large" />
+            </div>
+          )}
 
-        {loading && <p>Loading...</p>}
+          {error && !loading && (
+            <Alert
+              message="Error"
+              description={error}
+              type="error"
+              showIcon
+              action={
+                <Button size="small" type="text" onClick={fetchHealth}>
+                  Retry
+                </Button>
+              }
+              style={{ marginBottom: '20px' }}
+            />
+          )}
 
-        {error && (
-          <div>
-            <p style={{ color: 'red' }}>Error: {error}</p>
-            <button onClick={fetchHealth}>Retry</button>
-          </div>
-        )}
-
-        {health && !loading && (
-          <div style={{ textAlign: 'left' }}>
-            <p><strong>Status:</strong> <span style={{ color: health.status === 'ok' ? 'green' : 'red' }}>{health.status}</span></p>
-            <p><strong>Environment:</strong> {health.environment}</p>
-            <p><strong>MongoDB:</strong> <span style={{ color: health.mongodb === 'connected' ? 'green' : 'red' }}>{health.mongodb}</span></p>
-            <p><strong>Uptime:</strong> {Math.round(health.uptime)}s</p>
-            <p><strong>Timestamp:</strong> {new Date(health.timestamp).toLocaleString()}</p>
-            <button onClick={fetchHealth}>Refresh</button>
-          </div>
-        )}
-      </div>
-    </div>
+          {health && !loading && (
+            <Descriptions column={1} bordered>
+              <Descriptions.Item label="Status">
+                <Tag color={health.status === 'ok' ? 'green' : 'red'}>
+                  {health.status.toUpperCase()}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Environment">
+                {health.environment}
+              </Descriptions.Item>
+              <Descriptions.Item label="MongoDB">
+                <Tag color={health.mongodb === 'connected' ? 'success' : 'error'}>
+                  {health.mongodb.toUpperCase()}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Uptime">
+                {Math.round(health.uptime)}s
+              </Descriptions.Item>
+              <Descriptions.Item label="Timestamp">
+                {new Date(health.timestamp).toLocaleString()}
+              </Descriptions.Item>
+            </Descriptions>
+          )}
+        </Card>
+      </Col>
+    </Row>
   )
 }
 
