@@ -43,7 +43,7 @@ def chunk_comments(
 
         for c in items:
             payload = comment_to_payload(c, link=link)
-            text = payload["content"].get("text") or ""
+            text = payload["comment"].get("text") or ""
             # оцінюємо "вагу" як довжину тексту + невеликий оверхед на json-ключі
             approx = len(text) + 200  # більший оверхед через вкладену структуру
 
@@ -54,16 +54,16 @@ def chunk_comments(
                 for part in parts:
                     p2 = {
                         "metadata": dict(payload["metadata"]),
-                        "content": dict(payload["content"]),
+                        "comment": dict(payload["comment"]),
                     }
-                    p2["content"]["text"] = part
+                    p2["comment"]["text"] = part
                     out.append(
                         ChunkMessage(
-                            chunk_id=str(uuid4()),
+                            id=str(uuid4()),
                             source=source,
                             time_gap=time_gap,
                             request=request,
-                            comments=[p2],
+                            content=[p2],
                         )
                     )
                 continue
@@ -72,11 +72,11 @@ def chunk_comments(
             if current_len + approx > chunk_size and current:
                 out.append(
                     ChunkMessage(
-                        chunk_id=str(uuid4()),
+                        id=str(uuid4()),
                         source=source,
                         time_gap=time_gap,
                         request=request,
-                        comments=current,
+                        content=current,
                     )
                 )
                 current = []
@@ -88,11 +88,11 @@ def chunk_comments(
         if current:
             out.append(
                 ChunkMessage(
-                    chunk_id=str(uuid4()),
+                    id=str(uuid4()),
                     source=source,
                     time_gap=time_gap,
                     request=request,
-                    comments=current,
+                    content=current,
                 )
             )
 

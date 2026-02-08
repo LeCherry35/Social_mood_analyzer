@@ -10,19 +10,19 @@ from collector_service.models.domain import CommentItem, ensure_utc
 
 @dataclass(frozen=True)
 class ChunkMessage:
-    chunk_id: str
+    id: str
     source: str  # youtube/facebook
     time_gap: str  # e.g. "2026-01-25..2026-02-01"
     request: str  # original search query
-    comments: List[dict]  # list of {metadata, content}
+    content: List[dict]  # list of {metadata, comment}
 
     def to_amqp_body(self) -> bytes:
         data = {
-            "chunk_id": self.chunk_id,
+            "id": self.id,
             "source": self.source,
             "time_gap": self.time_gap,
             "request": self.request,
-            "comments": self.comments,
+            "content": self.content,
         }
         return json.dumps(data, ensure_ascii=False).encode("utf-8")
 
@@ -42,7 +42,7 @@ def comment_to_payload(c: CommentItem, *, link: str) -> dict:
             "comment_id": c.comment_id,
             "parent_id": c.parent_id,
         },
-        "content": {
+        "comment": {
             "text": c.text,
             "author": c.author_hash or "",
             "likes": c.reactions,

@@ -47,7 +47,7 @@ def test_chunking_groups_by_item():
     )
     assert len(out) == 2
     # кожен чанк має один коментар з metadata.item_id
-    item_ids = {m.comments[0]["metadata"]["item_id"] for m in out}
+    item_ids = {m.content[0]["metadata"]["item_id"] for m in out}
     assert item_ids == {"v1", "v2"}
 
 
@@ -58,7 +58,7 @@ def test_chunking_respects_size_and_splits_huge_comment():
         time_gap="2026-01-25..2026-02-01", items_info=_ITEMS_INFO,
     )
     assert len(out) > 1  # split happened
-    assert all(len(m.comments) == 1 for m in out)
+    assert all(len(m.content) == 1 for m in out)
 
     # message body is valid json with new format
     body = out[0].to_amqp_body()
@@ -67,16 +67,16 @@ def test_chunking_respects_size_and_splits_huge_comment():
     assert data["source"] == "youtube"
     assert data["time_gap"] == "2026-01-25..2026-02-01"
 
-    comment = data["comments"][0]
+    comment = data["content"][0]
     # metadata
     assert comment["metadata"]["item_id"] == "v1"
     assert comment["metadata"]["link"] == "https://www.youtube.com/watch?v=v1"
     assert comment["metadata"]["type"] == "comment"
     assert comment["metadata"]["comment_id"] == "huge"
     assert comment["metadata"]["parent_id"] is None
-    # content
-    assert comment["content"]["author"] == "hash123"
-    assert comment["content"]["resonance"] == 1.23
+    # comment
+    assert comment["comment"]["author"] == "hash123"
+    assert comment["comment"]["resonance"] == 1.23
 
 
 def test_reply_has_type_reply():
@@ -86,6 +86,6 @@ def test_reply_has_type_reply():
         time_gap="2026-01-25..2026-02-01", items_info=_ITEMS_INFO,
     )
     assert len(out) == 1
-    comment = out[0].comments[0]
+    comment = out[0].content[0]
     assert comment["metadata"]["type"] == "reply"
     assert comment["metadata"]["parent_id"] == "c1"

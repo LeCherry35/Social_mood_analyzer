@@ -199,11 +199,11 @@ Messages are published to RabbitMQ queue `comments.chunks.q` as persistent JSON.
 
 ```json
 {
-  "chunk_id": "04c46dde-149c-429e-be5b-d552012f8417",
+  "id": "04c46dde-149c-429e-be5b-d552012f8417",
   "source": "youtube",
   "time_gap": "2026-01-25..2026-02-01",
   "request": "machine learning tutorials",
-  "comments": [
+  "content": [
     {
       "metadata": {
         "item_id": "dQw4w9WgXcQ",
@@ -213,7 +213,7 @@ Messages are published to RabbitMQ queue `comments.chunks.q` as persistent JSON.
         "comment_id": "UgxKREWq9fA...",
         "parent_id": null
       },
-      "content": {
+      "comment": {
         "text": "Great video! [link]",
         "author": "a3f5b8c9d2e1...",
         "likes": 42,
@@ -232,7 +232,7 @@ Messages are published to RabbitMQ queue `comments.chunks.q` as persistent JSON.
 
 | Field | Description |
 |-------|-------------|
-| `chunk_id` | UUID of this chunk |
+| `id` | UUID of this chunk |
 | `source` | Data source (`"youtube"`) |
 | `time_gap` | Search date range (`"YYYY-MM-DD..YYYY-MM-DD"`) |
 | `request` | Original search query |
@@ -248,7 +248,7 @@ Messages are published to RabbitMQ queue `comments.chunks.q` as persistent JSON.
 | `comment_id` | Unique comment ID |
 | `parent_id` | Parent comment ID (`null` for top-level comments) |
 
-**comment.content** (data):
+**comment.comment** (data):
 
 | Field | Description |
 |-------|-------------|
