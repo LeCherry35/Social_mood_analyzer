@@ -3,11 +3,10 @@ from __future__ import annotations
 import asyncio
 import json
 import random
-from dataclasses import dataclass
-from typing import Iterable, List
+from typing import Any
 
 import structlog
-from anthropic import AsyncAnthropic  # dependency already in your plan
+from anthropic import AsyncAnthropic
 
 from collector_service.core.config import Settings
 from collector_service.core.exceptions import ValidationServiceError
@@ -15,55 +14,43 @@ from collector_service.models.domain import CandidateItem, ScoredItem
 
 log = structlog.get_logger()
 
-import re
+# JSON Schema for structured output via tool_use
+_SCORE_TOOL = {
+    "name": "submit_scores",
+    "description": "Submit relevance scores for each candidate item.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "scores": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "item_id": {
+                            "type": "string",
+                            "description": "The item_id of the candidate.",
+                        },
+                        "score": {
+                            "type": "number",
+                            "description": "Relevance score from 0.0 to 1.0.",
+                        },
+                    },
+                    "required": ["item_id", "score"],
+                },
+            },
+        },
+        "required": ["scores"],
+    },
+}
 
-_json_fence_re = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 
-def _extract_json_blob(raw: str) -> str:
-    """
-    Make best effort to extract JSON array/object from LLM output.
-    Handles code fences and leading/trailing text.
-    """
-    if raw is None:
-        return ""
-
-    s = raw.strip()
-    if not s:
-        return ""
-
-    # 1) If wrapped in ```json ... ```
-    m = _json_fence_re.search(s)
-    if m:
-        s = m.group(1).strip()
-
-    # 2) Cut to first JSON delimiter
-    first_arr = s.find("[")
-    first_obj = s.find("{")
-    if first_arr == -1 and first_obj == -1:
-        return ""
-
-    start = first_arr if first_obj == -1 else first_obj if first_arr == -1 else min(first_arr, first_obj)
-
-    # 3) Cut to last matching delimiter (best effort)
-    end_arr = s.rfind("]")
-    end_obj = s.rfind("}")
-    end = max(end_arr, end_obj)
-
-    if end <= start:
-        return ""
-
-    return s[start : end + 1].strip()
-    
-    
 def _is_rate_limit_exc(e: Exception) -> bool:
-    # SDK exceptions differ by version; be defensive
     name = e.__class__.__name__.lower()
     status = getattr(e, "status_code", None)
     if status == 429:
         return True
     if "ratelimit" in name or "rate_limit" in name:
         return True
-    # sometimes message includes 429
     if "429" in str(e):
         return True
     return False
@@ -83,6 +70,7 @@ def _chunks(seq: list, n: int) -> list[list]:
 class AnthropicValidatorClient:
     """
     Validates candidate items relevance to query.
+    Uses structured output (tool_use) to guarantee valid JSON responses.
     - Batched: <= settings.validator_batch_size (default 20)
     - Retry on 429 with exponential backoff
     - Any full failure => raise ValidationServiceError
@@ -91,7 +79,6 @@ class AnthropicValidatorClient:
     def __init__(self, *, settings: Settings):
         self._s = settings
         if not self._s.anthropic_api_key:
-            # allow service to start even without key? For step4 we enforce.
             raise ValidationServiceError("ANTHROPIC_API_KEY is empty")
         self._client = AsyncAnthropic(api_key=self._s.anthropic_api_key)
 
@@ -111,7 +98,6 @@ class AnthropicValidatorClient:
 
         for b in batches:
             scored = await self.validate_batch(query=query, items=b)
-            # filter by threshold
             out.extend([s for s in scored if s.score >= threshold])
 
         return out
@@ -122,19 +108,13 @@ class AnthropicValidatorClient:
 
         system = (
             "You are a relevance scorer. For each video, assess how relevant it is "
-            "to the query based on its title, description, and tags. "
-            "Return ONLY a valid JSON array. "
-            "No markdown, no code fences, no explanations.\n\n"
+            "to the query based on its title, description, and tags.\n\n"
             "Score calibration guide:\n"
             "  0.85-1.0 = directly about the query topic (core subject match)\n"
             "  0.60-0.84 = related/adjacent topic (discusses the theme indirectly)\n"
             "  0.30-0.59 = mentions keywords but different context\n"
             "  0.00-0.29 = completely unrelated\n\n"
-            "Example — Query: \"war in Ukraine\":\n"
-            '  {"item_id":"a1","title":"Ukraine frontline update Feb 2026","description":"Latest battlefield report...","tags":["ukraine","war"]} → score: 0.95\n'
-            '  {"item_id":"a2","title":"NATO summit discusses Ukraine aid","description":"Alliance leaders debate...","tags":["nato","ukraine"]} → score: 0.72\n'
-            '  {"item_id":"a3","title":"Best Ukrainian restaurants in Kyiv","description":"Food tour guide...","tags":["food","kyiv"]} → score: 0.15\n'
-            '  {"item_id":"a4","title":"Funny cat compilation","description":"Cats being cats...","tags":["cats","funny"]} → score: 0.02'
+            "Use the submit_scores tool to return your scores."
         )
 
         payload_items = []
@@ -151,15 +131,11 @@ class AnthropicValidatorClient:
             payload_items.append(entry)
 
         user = (
-            "Query:\n"
-            f"{query}\n\n"
-            "Items:\n"
-            f"{json.dumps(payload_items, ensure_ascii=False)}\n\n"
-            "Return JSON array like:\n"
-            '[{"item_id":"...", "score":0.0}]'
+            f"Query:\n{query}\n\n"
+            f"Items:\n{json.dumps(payload_items, ensure_ascii=False)}\n\n"
+            "Score each item for relevance to the query."
         )
 
-        # retry on 429 only (as per spec)
         attempts = self._s.retry_max_attempts
         for attempt in range(1, attempts + 1):
             try:
@@ -169,21 +145,12 @@ class AnthropicValidatorClient:
                     temperature=self._s.anthropic_temperature,
                     system=system,
                     messages=[{"role": "user", "content": user}],
-                    timeout=self._s.anthropic_timeout_sec,  # supported by recent SDKs; if not, remove
+                    tools=[_SCORE_TOOL],
+                    tool_choice={"type": "tool", "name": "submit_scores"},
+                    timeout=self._s.anthropic_timeout_sec,
                 )
-                raw = self._extract_text(resp)
-                blob = _extract_json_blob(raw)
-                if not blob:
-                    # покажемо короткий фрагмент для діагностики (без персональних даних)
-                    snippet = (raw or "").strip().replace("\n", " ")[:180]
-                    raise ValidationServiceError(f"Anthropic returned non-JSON output (empty/invalid). Snippet: {snippet}")
 
-                try:
-                    rows = json.loads(blob)
-                except Exception as e:
-                    snippet = blob.replace("\n", " ")[:180]
-                    raise ValidationServiceError(f"Anthropic JSON parse failed: {e}. Snippet: {snippet}") from e
-
+                rows = self._extract_tool_input(resp)
                 return self._to_scored(items, rows)
 
             except Exception as e:
@@ -192,33 +159,30 @@ class AnthropicValidatorClient:
                     await _sleep_backoff(attempt, self._s.retry_backoff_base_ms, self._s.retry_backoff_max_ms)
                     continue
 
-                # FULL FAILURE (spec): stop pipeline
                 raise ValidationServiceError(f"Anthropic validator failed: {e}") from e
 
         raise ValidationServiceError("Anthropic validator retry attempts exhausted")
 
     @staticmethod
-    def _extract_text(resp) -> str:
-        """
-        Anthropics SDK returns content blocks; we extract concatenated text.
-        """
-        # typical: resp.content = [TextBlock(text="..."), ...]
+    def _extract_tool_input(resp) -> list[dict[str, Any]]:
+        """Extract the scores array from the tool_use content block."""
         blocks = getattr(resp, "content", None)
         if not blocks:
-            return ""
-        parts = []
+            raise ValidationServiceError("Anthropic returned empty response")
         for b in blocks:
-            t = getattr(b, "text", None)
-            if t:
-                parts.append(t)
-        return "".join(parts).strip()
+            if getattr(b, "type", None) == "tool_use" and getattr(b, "name", None) == "submit_scores":
+                data = b.input
+                if isinstance(data, dict) and isinstance(data.get("scores"), list):
+                    return data["scores"]
+                raise ValidationServiceError(
+                    f"Unexpected tool input structure: {str(data)[:200]}"
+                )
+        raise ValidationServiceError("No tool_use block found in Anthropic response")
 
     @staticmethod
-    def _to_scored(items: list[CandidateItem], rows) -> list[ScoredItem]:
+    def _to_scored(items: list[CandidateItem], rows: list[dict[str, Any]]) -> list[ScoredItem]:
         idx = {it.item_id: it for it in items}
         out: list[ScoredItem] = []
-        if not isinstance(rows, list):
-            return out
         for r in rows:
             if not isinstance(r, dict):
                 continue
@@ -233,11 +197,6 @@ class AnthropicValidatorClient:
             s = max(0.0, min(1.0, s))
             out.append(ScoredItem(candidate=idx[item_id], score=s))
         return out
-    
+
     async def aclose(self) -> None:
-        """
-        AsyncAnthropic doesn't always expose a close method (depends on SDK version).
-        We keep this for symmetry with other clients and for FastAPI lifespan cleanup.
-        """
-        # If future SDK exposes .aclose() or .close(), you can call it here.
         return None

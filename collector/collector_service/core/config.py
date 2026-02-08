@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     # Anthropic
     anthropic_api_key: str = Field(default="", alias="ANTHROPIC_API_KEY")
     anthropic_model: str = Field(default="claude-haiku-4-5-20251001", alias="ANTHROPIC_MODEL")
-    anthropic_max_tokens: int = Field(default=400, alias="ANTHROPIC_MAX_TOKENS")
+    anthropic_max_tokens: int = Field(default=1024, alias="ANTHROPIC_MAX_TOKENS")
     anthropic_temperature: float = Field(default=0.0, alias="ANTHROPIC_TEMPERATURE")
     validator_batch_size: int = Field(default=20, alias="VALIDATOR_BATCH_SIZE")
 
