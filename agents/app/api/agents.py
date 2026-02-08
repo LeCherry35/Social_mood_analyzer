@@ -3,7 +3,7 @@ from typing import Any, Dict
 from fastapi import APIRouter, Request
 
 from app.schemas import FirstStepPayload, SecondStepPayload
-from app.services.agent import (
+from app.services import (
     TopicAgent,
     GeoLanguageAgent,
     ContextMoodAgent,
