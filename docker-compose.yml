@@ -56,7 +56,6 @@ services:
       - ./collector/.env
     environment:
       # важливо: всередині docker мережі НЕ localhost
-      MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
     depends_on:
       rabbitmq:
@@ -73,7 +72,6 @@ services:
     environment:
       PORT: 3001
       MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
-      RABBITMQ_URI: amqp://rabbitmq:5672
       NODE_ENV: production
       COLLECTOR_URL: http://collector:8000
     depends_on:
