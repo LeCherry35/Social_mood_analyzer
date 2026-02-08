@@ -1,9 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
 import { ConfigProvider, Layout, Menu } from 'antd'
-import { HomeOutlined, BarChartOutlined, HeartOutlined } from '@ant-design/icons'
+import { HomeOutlined, BarChartOutlined } from '@ant-design/icons'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
-import Health from './pages/Health'
 
 const { Header, Content, Footer } = Layout
 
@@ -32,12 +31,6 @@ function AppContent() {
       icon: <BarChartOutlined />,
       label: 'Dashboard',
       onClick: () => window.location.href = '/dashboard'
-    },
-    {
-      key: '/health',
-      icon: <HeartOutlined />,
-      label: 'Health',
-      onClick: () => window.location.href = '/health'
     }
   ]
 
@@ -71,7 +64,6 @@ function AppContent() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/health" element={<Health />} />
         </Routes>
       </Content>
 

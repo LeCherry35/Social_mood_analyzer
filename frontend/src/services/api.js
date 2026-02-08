@@ -28,15 +28,6 @@ api.interceptors.response.use(
   }
 );
 
-export const getHealth = async () => {
-  try {
-    const response = await api.get('/health');
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-
 export const submitAnalysis = async (query, date_from, date_to) => {
   try {
     const response = await api.post('/collect', {
