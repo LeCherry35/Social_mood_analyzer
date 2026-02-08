@@ -121,15 +121,34 @@ class AnthropicValidatorClient:
             raise ValueError("Anthropic batch must be <= 20 items")
 
         system = (
+            "You are a relevance scorer. For each video, assess how relevant it is "
+            "to the query based on its title, description, and tags. "
             "Return ONLY a valid JSON array. "
-            "No markdown, no code fences, no explanations. "
-            "If unsure, still return JSON array with scores."
-            )
+            "No markdown, no code fences, no explanations.\n\n"
+            "Score calibration guide:\n"
+            "  0.85-1.0 = directly about the query topic (core subject match)\n"
+            "  0.60-0.84 = related/adjacent topic (discusses the theme indirectly)\n"
+            "  0.30-0.59 = mentions keywords but different context\n"
+            "  0.00-0.29 = completely unrelated\n\n"
+            "Example — Query: \"war in Ukraine\":\n"
+            '  {"item_id":"a1","title":"Ukraine frontline update Feb 2026","description":"Latest battlefield report...","tags":["ukraine","war"]} → score: 0.95\n'
+            '  {"item_id":"a2","title":"NATO summit discusses Ukraine aid","description":"Alliance leaders debate...","tags":["nato","ukraine"]} → score: 0.72\n'
+            '  {"item_id":"a3","title":"Best Ukrainian restaurants in Kyiv","description":"Food tour guide...","tags":["food","kyiv"]} → score: 0.15\n'
+            '  {"item_id":"a4","title":"Funny cat compilation","description":"Cats being cats...","tags":["cats","funny"]} → score: 0.02'
+        )
 
-        payload_items = [
-            {"item_id": it.item_id, "title": it.title, "url": it.url, "source": it.source}
-            for it in items
-        ]
+        payload_items = []
+        for it in items:
+            entry: dict = {
+                "item_id": it.item_id,
+                "title": it.title,
+                "source": it.source,
+            }
+            if it.description:
+                entry["description"] = it.description[:500]
+            if it.tags:
+                entry["tags"] = list(it.tags[:20])
+            payload_items.append(entry)
 
         user = (
             "Query:\n"

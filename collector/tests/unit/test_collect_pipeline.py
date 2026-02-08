@@ -37,6 +37,9 @@ class FakeYouTube:
     async def fetch_replies(self, *, parent_comment_id, video_id, max_replies):
         return []
 
+    async def enrich_candidates(self, candidates):
+        return candidates
+
 
 class FakePublisher:
     def __init__(self):

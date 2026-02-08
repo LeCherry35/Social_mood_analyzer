@@ -38,6 +38,9 @@ async def run_collect(
         query=req.query, date_from=req.date_from, date_to=req.date_to, top_k=req.top_k,
     )
 
+    # 1.5) Enrich with full description + tags for better LLM validation
+    candidates = await youtube.enrich_candidates(candidates)
+
     # 2) Validate BEFORE extract (FULL FAILURE => raise => STOP, no publish)
     try:
         scored = await anthropic.validate_candidates(

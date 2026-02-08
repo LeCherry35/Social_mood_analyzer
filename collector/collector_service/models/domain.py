@@ -16,6 +16,8 @@ class CandidateItem:
     title: str
     published_at: datetime  # should be tz-aware
     channel_id: str = ""
+    description: str = ""
+    tags: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

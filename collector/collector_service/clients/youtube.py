@@ -75,6 +75,55 @@ class YouTubeClient(BaseHTTPClient):
         log.info("youtube_search_done", query=query, found=len(out))
         return out
 
+    async def enrich_candidates(self, candidates: list[CandidateItem]) -> list[CandidateItem]:
+        """Fetch full description + tags via /videos endpoint (batch, up to 50 ids)."""
+        if not candidates:
+            return candidates
+
+        ids = [c.item_id for c in candidates]
+        # YouTube /videos accepts up to 50 ids per call
+        details: dict[str, dict] = {}
+        for i in range(0, len(ids), 50):
+            batch_ids = ids[i : i + 50]
+            params = {
+                "part": "snippet",
+                "id": ",".join(batch_ids),
+                **self._auth_params(),
+            }
+            url = f"{self._base}/videos"
+
+            @self._retry()
+            async def _call():
+                return await self._get_json(url, params=params)
+
+            data = await _call()
+            for it in data.get("items", []):
+                vid = it.get("id") or ""
+                sn = it.get("snippet") or {}
+                details[vid] = {
+                    "description": sn.get("description") or "",
+                    "tags": tuple(sn.get("tags") or []),
+                }
+
+        enriched = []
+        for c in candidates:
+            d = details.get(c.item_id, {})
+            enriched.append(
+                CandidateItem(
+                    source=c.source,
+                    item_id=c.item_id,
+                    url=c.url,
+                    title=c.title,
+                    published_at=c.published_at,
+                    channel_id=c.channel_id,
+                    description=d.get("description", ""),
+                    tags=d.get("tags", ()),
+                )
+            )
+
+        log.info("youtube_enrich_done", enriched=len(enriched))
+        return enriched
+
     async def fetch_threads(self, *, video_id: str, max_comments: int) -> list[CommentItem]:
         url = f"{self._base}/commentThreads"
         out: list[CommentItem] = []
