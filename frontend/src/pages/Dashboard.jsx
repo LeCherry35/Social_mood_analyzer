@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { getAnalytics } from '../services/api';
+import { getAnalytics, getRequestInfo } from '../services/api';
 import {
   BarChart, Bar, PieChart, Pie, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, Cell, ResponsiveContainer
 } from 'recharts';
-import { Card, Row, Col, Statistic, Collapse, Tag, Progress, Space, Divider, Typography, Alert, Spin, Pagination, Input, Select, Button } from 'antd';
+import { Card, Row, Col, Statistic, Collapse, Tag, Progress, Space, Divider, Typography, Alert, Pagination, Input, Select, Button } from 'antd';
 import { ArrowUpOutlined, ArrowDownOutlined, WarningOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
@@ -12,7 +12,7 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'
 function Dashboard() {
   const [selectedAnalysis, setSelectedAnalysis] = useState(null);
   const [analyticsData, setAnalyticsData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [requestInfo, setRequestInfo] = useState(null);
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(7);
@@ -20,35 +20,39 @@ function Dashboard() {
   const [filterTrustLevel, setFilterTrustLevel] = useState(null);
   const [filterSentiment, setFilterSentiment] = useState(null);
 
-  // Fetch analytics data on component mount
+  // Fetch analytics data and request info on component mount
   useEffect(() => {
-    const fetchAnalytics = async () => {
+    const fetchData = async () => {
       try {
-        setLoading(true);
         setError(null);
-        const data = await getAnalytics();
-        setAnalyticsData(Array.isArray(data) ? data : data.data || []);
+        const [analyticsResponse, requestInfoResponse] = await Promise.all([
+          getAnalytics(),
+          getRequestInfo().catch(() => null)
+        ]);
+        setAnalyticsData(Array.isArray(analyticsResponse) ? analyticsResponse : analyticsResponse.data || []);
+        setRequestInfo(requestInfoResponse);
       } catch (err) {
-        console.error('Failed to fetch analytics:', err);
-        setError(err.message || 'Failed to load analytics data');
+        console.error('Failed to fetch data:', err);
+        setError(err.message || 'Failed to load data');
         setAnalyticsData([]);
-      } finally {
-        setLoading(false);
       }
     };
 
-    fetchAnalytics();
-  }, []);
+    // Initial fetch
+    fetchData();
 
-  // Handle loading and error states
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-        <Spin size="large" tip="Loading analytics data..." />
-      </div>
-    );
-  }
+    // Set up polling - fetch every 5 seconds if no data
+    const pollInterval = setInterval(() => {
+      if (analyticsData.length === 0 && !error) {
+        fetchData();
+      }
+    }, 5000);
 
+    // Cleanup interval on unmount
+    return () => clearInterval(pollInterval);
+  }, [analyticsData.length, error]);
+
+  // Handle error state
   if (error) {
     return (
       <div style={{ padding: '20px' }}>
@@ -67,8 +71,8 @@ function Dashboard() {
     return (
       <div style={{ padding: '20px' }}>
         <Alert
-          message="No Data Available"
-          description="No analytics data found. Please run an analysis first."
+          message="No Data Available Yet"
+          description="Your survey is processing in the background. Analytics data will appear here once the analysis is complete."
           type="info"
           showIcon
         />
@@ -340,9 +344,11 @@ function Dashboard() {
   return (
     <div style={{ padding: '0 0 40px 0' }}>
       <Card style={{ marginBottom: '30px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white', border: 'none' }}>
-        <Typography.Title level={2} style={{ color: 'white', margin: 0 }}>
-          Social Mood Analysis Dashboard
-        </Typography.Title>
+        {requestInfo && requestInfo.query && (
+          <Typography.Title level={2} style={{ color: 'white', margin: '0 0 16px 0' }}>
+            {requestInfo.query}
+          </Typography.Title>
+        )}
         <Typography.Paragraph style={{ color: 'rgba(255, 255, 255, 0.9)', marginTop: '10px', marginBottom: 0 }}>
           Analyzing {totalThreads} comment threads across {Object.keys(allTopics).length} topics - Comprehensive sentiment and engagement analysis
         </Typography.Paragraph>

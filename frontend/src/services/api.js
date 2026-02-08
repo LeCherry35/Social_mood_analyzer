@@ -50,4 +50,13 @@ export const getAnalytics = async () => {
   }
 };
 
+export const getRequestInfo = async () => {
+  try {
+    const response = await api.get('/request-info');
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
 export default api;

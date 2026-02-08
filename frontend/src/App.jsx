@@ -1,6 +1,5 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
-import { ConfigProvider, Layout, Menu } from 'antd'
-import { HomeOutlined, BarChartOutlined } from '@ant-design/icons'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { ConfigProvider, Layout } from 'antd'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 
@@ -17,23 +16,6 @@ const theme = {
 }
 
 function AppContent() {
-  const location = useLocation()
-
-  const menuItems = [
-    {
-      key: '/',
-      icon: <HomeOutlined />,
-      label: 'Home',
-      onClick: () => window.location.href = '/'
-    },
-    {
-      key: '/dashboard',
-      icon: <BarChartOutlined />,
-      label: 'Dashboard',
-      onClick: () => window.location.href = '/dashboard'
-    }
-  ]
-
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Header
@@ -41,23 +23,12 @@ function AppContent() {
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          justifyContent: 'center',
           paddingInline: '50px',
           boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
         }}
       >
         <h1 style={{ color: 'white', margin: 0, fontSize: '1.5rem' }}>Social Mood Analyzer</h1>
-        <Menu
-          theme="dark"
-          mode="horizontal"
-          selectedKeys={[location.pathname]}
-          items={menuItems}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'white'
-          }}
-        />
       </Header>
 
       <Content style={{ padding: '0 50px', marginTop: '20px' }}>
