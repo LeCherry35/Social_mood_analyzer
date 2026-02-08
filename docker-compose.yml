@@ -51,7 +51,7 @@ services:
     build: ./collector
     container_name: collector
     ports:
-      - "8000:8000"
+      - "7999:8000"
     env_file:
       - ./collector/.env
     environment:
