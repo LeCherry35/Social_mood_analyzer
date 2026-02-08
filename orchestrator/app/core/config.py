@@ -12,9 +12,18 @@ class Settings(BaseSettings):
 
     # RabbitMQ
     RABBITMQ_URI: str | None = None
-    RABBITMQ_QUEUE: str = "data"
-    RABBITMQ_DLQ: str = "DLQ"
     RABBITMQ_PREFETCH: int = 16
+
+    # Main exchange/queue/bindings
+    RABBITMQ_EXCHANGE: str = "comments.exchange"
+    RABBITMQ_EXCHANGE_TYPE: str = "direct"  # direct, topic, etc.
+    RABBITMQ_QUEUE: str = "comments.chunks.q"
+    RABBITMQ_ROUTING_KEY: str = "comments.chunks.q"
+
+    # DLX/DLQ
+    RABBITMQ_DLQ_EXCHANGE: str = "comments.dlx"
+    RABBITMQ_DLQ: str = "comments.chunks.dlq"
+    RABBITMQ_DLQ_ROUTING_KEY: str = "comments.chunks.dlq"
 
     # MongoDB
     MONGODB_URI: str | None = None
