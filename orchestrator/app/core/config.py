@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     # RabbitMQ
     RABBITMQ_URI: str | None = None
-    RABBITMQ_PREFETCH: int = 3
+    RABBITMQ_PREFETCH: int = 10
 
     # Main exchange/queue/bindings
     RABBITMQ_EXCHANGE: str = "comments.exchange"
