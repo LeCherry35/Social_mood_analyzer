@@ -50,4 +50,13 @@ export const submitAnalysis = async (query, startDate, endDate) => {
   }
 };
 
+export const getAnalytics = async () => {
+  try {
+    const response = await api.get('/analytics');
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
 export default api;

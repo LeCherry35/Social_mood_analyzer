@@ -1,0 +1,22 @@
+# Core Life Domains
+
+- Work & Career
+- Business & Economy
+- Money & Finance
+- Politics & Governance
+- Society & Social Relations
+- Family & Relationships
+- Health & Well-being
+- Education & Learning
+- Technology & Digital Life
+- Media & Information
+- Law & Justice
+- Security & Safety
+- Environment & Climate
+- Culture & Values
+- Lifestyle & Daily Life
+- Consumption & Services
+- Housing & Infrastructure
+- Mobility & Transport
+- Religion & Beliefs
+- Identity & Self-Perception

@@ -1,0 +1,23 @@
+# env
+.env
+.venv
+.env.*
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# editors
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# reports
+*.pdf
+generate_report.py
