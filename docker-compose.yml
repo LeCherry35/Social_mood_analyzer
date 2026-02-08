@@ -2,6 +2,7 @@ services:
   mongo:
     image: mongo:7
     container_name: mongo
+    restart: unless-stopped
     ports:
       - "27017:27017"
     volumes:
@@ -26,6 +27,10 @@ services:
   rabbitmq:
     image: rabbitmq:3-management
     container_name: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -92,27 +97,53 @@ services:
   #   networks:
   #     - app-network
 
-  # agent:
-  #   build: ./agent
-  #   container_name: agent
-  #   environment:
-  #     PORT: 8000
-  #     MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
-  #     RABBITMQ_URI: amqp://rabbitmq:5672
-  #     ENVIRONMENT: production
-  #     FRONTEND_URL: http://localhost:3000
-  #   depends_on:
-  #     - mongo
-  #     - rabbitmq
-  #   expose:
-  #     - "8000"
-  #   networks:
-  #     - app-network
-  #   healthcheck:
-  #     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
-  #     interval: 30s
-  #     timeout: 3s
-  #     retries: 3
+  agents:
+   build: ./agents
+   container_name: agents
+   restart: unless-stopped
+   env_file:
+     - ./agents/.env
+   environment:
+     PORT: 8000
+     ENVIRONMENT: production
+   expose:
+     - 8000
+   ports:
+     - "8000:8000"
+   networks:
+     - app-network
+   healthcheck:
+     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/').read()"]
+     interval: 30s
+     timeout: 3s
+     retries: 3
+
+
+  orchestrator:
+   build: ./orchestrator
+   container_name: orchestrator
+   restart: unless-stopped
+   env_file:
+     - ./orchestrator/.env
+   environment:
+     PORT: 8001
+     ENVIRONMENT: production
+   depends_on:
+     rabbitmq:
+       condition: service_healthy
+     mongo:
+       condition: service_started
+   expose:
+     - 8001
+   ports:
+     - "8001:8001"
+   networks:
+     - app-network
+   healthcheck:
+     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/').read()"]
+     interval: 30s
+     timeout: 3s
+     retries: 3
 
 volumes:
   mongo_data:
