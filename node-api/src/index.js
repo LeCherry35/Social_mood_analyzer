@@ -22,11 +22,7 @@ connectDB();
 app.get('/', (req, res) => {
   res.json({
     message: 'Social_mood_analyzer API Service',
-    version: '1.0.0',
-    endpoints: {
-      health: '/health',
-      api: '/api/health'
-    }
+    version: '1.0.0'
   });
 });
 
