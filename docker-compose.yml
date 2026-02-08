@@ -91,6 +91,7 @@ services:
       - "3000:80"
     depends_on:
       - node-api
+      - collector
     networks:
       - app-network
 
