@@ -1,12 +1,14 @@
 # Social Mood Analyzer
 
-Orchestrated Multi‑Agent System for Analyzing Public Discourse, Emotions, Stance, and Polarization
+Orchestrated Agent System for Analyzing Public Discourse, Emotions, Stance, and Polarization
 
 ---
 
 ## Overview
 
-**Social Mood Analyzer** is a distributed, multi‑agent analytical system designed to process large volumes of public discussions (YouTube, Reddit, Facebook, Instagram, etc.) and transform them into structured, business‑ready insights.
+**Social Mood Analyzer** is a distributed, agent analytical system designed to process large volumes of public discussions (YouTube, Reddit, Facebook, Instagram, etc.) and transform them into structured, business‑ready insights.
+
+At the current stage of implementation, data collection is carried out from YouTube. Currently, data collection is performed on request, but it is possible to implement cron launch.
 
 The system collects raw public discourse, enriches it via specialized AI agents (topics, emotions, stance, polarization, competition, etc.), aggregates results, and exposes them through frontend dashboard.
 
@@ -22,7 +24,7 @@ The architecture is optimized for:
 
 **Data Flow:**
 
-1. **Extractors** pull data from social platforms
+1. **Collector** pull data from social platforms
 2. Raw data is pushed to **RabbitMQ**
 3. **Orchestrator** consumes messages and coordinates agents
 4. **Agents (LLM‑powered)** analyze discourse in parallel
@@ -49,21 +51,31 @@ The architecture is optimized for:
 
 | Service      | Description                                                                     |
 |--------------|---------------------------------------------------------------------------------|
-| extractor-*  | [Platform‑specific data collectors](collector/README.md)                        |
+| collector-*  | [Platform‑specific data collectors](collector/README.md)                        |
 | rabbitmq     | Message broker                                                                  |
 | orchestrator | Core coordinator & aggregator                                                   |
 | agents       | [Topic, Emotion, Stance, Polarization, etc.](docs/agents_description/agents.md) |
 | mongodb      | Persistent storage                                                              |
 | middleware   | Node.js                                                                         |
-| frontend     | [Analytics dashboard](frontend/README.md)                                                         |
+| frontend     | [Analytics dashboard](frontend/README.md)                                       |
 
-More information about the extractor: [here](docs/collector_service_description.md)
+More information about the collector: [here](docs/collector_service_description.md)
 
 ---
 
 ## Quick Start
 
 ### 1. Build containers
+
+Each service has an example `.env` for proper startup.
+
+| .env.example                              |
+|-------------------------------------------|
+| [collector](collector/.env.example)       |
+| [orchestrator](orchestrator/.env.example) |
+| [agents](agents/.env.example)             |
+| [node-api ](node-api/.env.example)        |
+| [frontend](frontend/.env.example)         |
 
 ```bash
 docker compose -p social_mood_analyzer build --no-cache
