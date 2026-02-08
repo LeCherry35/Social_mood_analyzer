@@ -1,16 +1,20 @@
 import { useState, useEffect } from 'react';
 import { getAnalytics, getRequestInfo } from '../services/api';
-import {
-  BarChart, Bar, PieChart, Pie, LineChart, Line,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, Cell, ResponsiveContainer
-} from 'recharts';
-import { Card, Row, Col, Statistic, Collapse, Tag, Progress, Space, Divider, Typography, Alert, Pagination, Input, Select, Button } from 'antd';
-import { ArrowUpOutlined, ArrowDownOutlined, WarningOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
-
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
+import { Row, Col, Alert } from 'antd';
+import { WarningOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import HeaderCard from '../components/dashboard/HeaderCard';
+import FiltersCard from '../components/dashboard/FiltersCard';
+import AggregateMetrics from '../components/dashboard/AggregateMetrics';
+import GeographicDistribution from '../components/dashboard/GeographicDistribution';
+import LanguageDistribution from '../components/dashboard/LanguageDistribution';
+import StanceDistribution from '../components/dashboard/StanceDistribution';
+import CommunicationStyle from '../components/dashboard/CommunicationStyle';
+import VADScores from '../components/dashboard/VADScores';
+import CompetitorMentions from '../components/dashboard/CompetitorMentions';
+import ChurnReasons from '../components/dashboard/ChurnReasons';
+import ThreadAnalysis from '../components/dashboard/ThreadAnalysis';
 
 function Dashboard() {
-  const [selectedAnalysis, setSelectedAnalysis] = useState(null);
   const [analyticsData, setAnalyticsData] = useState([]);
   const [requestInfo, setRequestInfo] = useState(null);
   const [error, setError] = useState(null);
@@ -120,18 +124,6 @@ function Dashboard() {
     ? mockAnalyticsDataForAggregation.reduce((sum, item) => sum + item.trust_level, 0) / mockAnalyticsDataForAggregation.length
     : 0;
 
-  const avgMood = {
-    positive: mockAnalyticsDataForAggregation.length > 0
-      ? mockAnalyticsDataForAggregation.reduce((sum, item) => sum + item.mood.positive, 0) / mockAnalyticsDataForAggregation.length
-      : 0,
-    neutral: mockAnalyticsDataForAggregation.length > 0
-      ? mockAnalyticsDataForAggregation.reduce((sum, item) => sum + item.mood.neutral, 0) / mockAnalyticsDataForAggregation.length
-      : 0,
-    negative: mockAnalyticsDataForAggregation.length > 0
-      ? mockAnalyticsDataForAggregation.reduce((sum, item) => sum + item.mood.negative, 0) / mockAnalyticsDataForAggregation.length
-      : 0
-  };
-
   // Aggregate all topics across threads (use all data for true distribution)
   const allTopics = {};
   mockAnalyticsDataForAggregation.forEach(thread => {
@@ -148,16 +140,6 @@ function Dashboard() {
       });
     });
   });
-
-  // Prepare topic frequency data for chart
-  const topicFrequencyData = Object.entries(allTopics)
-    .map(([topic, data]) => ({
-      topic: topic.replace(/_/g, ' '),
-      count: data.count,
-      avgWeight: parseFloat((data.totalWeight / data.count * 100).toFixed(1)),
-      avgIntensity: parseFloat((data.avgIntensity / data.intensityCount * 100).toFixed(1))
-    }))
-    .sort((a, b) => b.count - a.count);
 
   // Prepare mood data for paginated threads - will display with bottom pagination
   const moodTrendData = paginatedData.map((item, index) => ({
@@ -215,9 +197,6 @@ function Dashboard() {
     const othersSum = others.reduce((sum, item) => sum + item.value, 0);
     return othersSum > 0 ? [...top5, { name: 'Others', value: parseFloat(othersSum.toFixed(1)) }] : top5;
   })();
-
-  // Limit topics to top 15 for visualization
-  const topTopicsData = topicFrequencyData.slice(0, 15);
 
   // Aggregate stance distribution across all topics (use all data)
   const aggregatedStance = { support: 0, oppose: 0, neutral: 0, indifferent: 0 };
@@ -353,18 +332,12 @@ function Dashboard() {
 
   return (
     <div style={{ padding: '0 0 40px 0' }}>
-      <Card style={{ marginBottom: '30px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white', border: 'none' }}>
-        {requestInfo && requestInfo.query && (
-          <Typography.Title level={2} style={{ color: 'white', margin: '0 0 16px 0' }}>
-            {requestInfo.query}
-          </Typography.Title>
-        )}
-        <Typography.Paragraph style={{ color: 'rgba(255, 255, 255, 0.9)', marginTop: '10px', marginBottom: 0 }}>
-          Analyzing {totalThreads} comment threads across {Object.keys(allTopics).length} topics - Comprehensive sentiment and engagement analysis
-        </Typography.Paragraph>
-      </Card>
+      <HeaderCard
+        requestInfo={requestInfo}
+        totalThreads={totalThreads}
+        topicsCount={Object.keys(allTopics).length}
+      />
 
-      {/* Competitive Disadvantage Alert */}
       {competitiveDisadvantageThreads > 0 && (
         <Alert
           message="⚠️ Competitive Disadvantage Detected"
@@ -377,579 +350,76 @@ function Dashboard() {
         />
       )}
 
-      {/* Filters Section */}
-      <Card style={{ marginBottom: '20px', background: '#fafafa' }}>
-        <Typography.Title level={5} style={{ marginTop: 0 }}>
-          Filters & Search
-        </Typography.Title>
-        <Row gutter={[16, 16]}>
-          <Col xs={24} sm={12} lg={6}>
-            <Input
-              placeholder="Search by dominant topic..."
-              value={searchDominantTopic}
-              onChange={(e) => {
-                setSearchDominantTopic(e.target.value);
-                setCurrentPage(1);
-              }}
-            />
-          </Col>
-          <Col xs={24} sm={12} lg={6}>
-            <Select
-              placeholder="Filter by trust level"
-              value={filterTrustLevel}
-              onChange={(val) => {
-                setFilterTrustLevel(val);
-                setCurrentPage(1);
-              }}
-              allowClear
-            >
-              <Select.Option value="high">High (&gt;60%)</Select.Option>
-              <Select.Option value="medium">Medium (40-60%)</Select.Option>
-              <Select.Option value="low">Low (&lt;40%)</Select.Option>
-            </Select>
-          </Col>
-          <Col xs={24} sm={12} lg={6}>
-            <Select
-              placeholder="Filter by sentiment"
-              value={filterSentiment}
-              onChange={(val) => {
-                setFilterSentiment(val);
-                setCurrentPage(1);
-              }}
-              allowClear
-            >
-              <Select.Option value="positive">Positive</Select.Option>
-              <Select.Option value="negative">Negative</Select.Option>
-              <Select.Option value="neutral">Neutral</Select.Option>
-            </Select>
-          </Col>
-          <Col xs={24} sm={12} lg={6}>
-            <Button
-              block
-              onClick={() => {
-                setSearchDominantTopic('');
-                setFilterTrustLevel(null);
-                setFilterSentiment(null);
-                setCurrentPage(1);
-              }}
-            >
-              Clear Filters
-            </Button>
-          </Col>
-        </Row>
-        <div style={{ marginTop: '12px', color: '#666', fontSize: '0.9rem' }}>
-          Showing {paginatedData.length} of {totalThreads} threads (from {mockAnalyticsDataForAggregation.length} total)
-        </div>
-      </Card>
+      <FiltersCard
+        searchDominantTopic={searchDominantTopic}
+        setSearchDominantTopic={setSearchDominantTopic}
+        filterTrustLevel={filterTrustLevel}
+        setFilterTrustLevel={setFilterTrustLevel}
+        filterSentiment={filterSentiment}
+        setFilterSentiment={setFilterSentiment}
+        setCurrentPage={setCurrentPage}
+        paginatedDataLength={paginatedData.length}
+        totalThreads={totalThreads}
+        totalAnalytics={mockAnalyticsDataForAggregation.length}
+      />
 
-      {/* Aggregate Metrics */}
+      <AggregateMetrics
+        avgTrustLevel={avgTrustLevel}
+        totalThreads={totalThreads}
+        topicsCount={Object.keys(allTopics).length}
+        avgSwitchingIntent={avgSwitchingIntent}
+      />
+
       <Row gutter={[16, 16]} style={{ marginBottom: '30px' }}>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="Average Trust Level"
-              value={avgTrustLevel * 100}
-              precision={0}
-              suffix="%"
-              prefix={avgTrustLevel > 0.6 ? <ArrowUpOutlined style={{ color: '#00C49F' }} /> : <ArrowDownOutlined style={{ color: '#FF8042' }} />}
-              styles={{ content: { color: avgTrustLevel > 0.6 ? '#00C49F' : '#FF8042' } }}
-            />
-            <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
-              {avgTrustLevel > 0.6 ? 'High' : avgTrustLevel > 0.4 ? 'Medium' : 'Low'} trust across threads
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="Total Comment Threads"
-              value={totalThreads}
-              styles={{ content: { color: '#667eea' } }}
-            />
-            <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
-              Analyzed discussions
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="Unique Topics"
-              value={Object.keys(allTopics).length}
-              styles={{ content: { color: '#667eea' } }}
-            />
-            <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
-              Discussion themes identified
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="Switching Intent"
-              value={parseFloat((avgSwitchingIntent * 100).toFixed(0))}
-              precision={0}
-              suffix="%"
-              prefix={avgSwitchingIntent > 0.3 ? <WarningOutlined style={{ color: '#FF8042' }} /> : <ArrowUpOutlined style={{ color: '#00C49F' }} />}
-              styles={{ content: { color: avgSwitchingIntent > 0.3 ? '#FF8042' : '#00C49F' } }}
-            />
-            <div style={{ marginTop: '10px', fontSize: '0.9rem', color: '#666' }}>
-              Avg across topics
-            </div>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Charts Grid */}
-      <Row gutter={[16, 16]} style={{ marginBottom: '30px' }}>
-        {/* Topic Frequency Across All Threads - Limited to Top 15 */}
-        <Col xs={24}>
-          <Card title={`Top 15 Topics (${allTopics.length ? Object.keys(allTopics).length : 0} unique total)`}>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={topTopicsData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="topic" angle={-45} textAnchor="end" height={100} />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="count" fill="#667eea" name="Times Mentioned" />
-              </BarChart>
-            </ResponsiveContainer>
-          </Card>
-        </Col>
-
-        {/* Country Distribution */}
         <Col xs={24} sm={12}>
-          <Card title={`Geographic Distribution (Top 5 + Others)`}>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={countryDataForChart}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={true}
-                  label={({ name, value }) => `${name}: ${value}%`}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {countryDataForChart.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value) => `${value}%`} />
-              </PieChart>
-            </ResponsiveContainer>
-            {/* Show all countries in a compact table */}
-            {allCountriesData.length > 5 && (
-              <div style={{ marginTop: '12px', fontSize: '0.85rem', maxHeight: '150px', overflowY: 'auto' }}>
-                <Typography.Text strong style={{ display: 'block', marginBottom: '8px' }}>
-                  All Countries:
-                </Typography.Text>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
-                  {allCountriesData.map((country, idx) => (
-                    <div key={idx} style={{ color: '#666' }}>
-                      <span style={{ fontWeight: 500 }}>{country.name}:</span> {country.value}%
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </Card>
+          <GeographicDistribution
+            countryDataForChart={countryDataForChart}
+            allCountriesData={allCountriesData}
+          />
         </Col>
 
-        {/* Language Distribution */}
         <Col xs={24} sm={12}>
-          <Card title={`Language Distribution (Top 5 + Others)`}>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={languageDataForChart}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={true}
-                  label={({ name, value }) => `${name}: ${value}%`}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {languageDataForChart.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value) => `${value}%`} />
-              </PieChart>
-            </ResponsiveContainer>
-            {/* Show all languages in a compact table */}
-            {allLanguagesData.length > 5 && (
-              <div style={{ marginTop: '12px', fontSize: '0.85rem', maxHeight: '150px', overflowY: 'auto' }}>
-                <Typography.Text strong style={{ display: 'block', marginBottom: '8px' }}>
-                  All Languages:
-                </Typography.Text>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
-                  {allLanguagesData.map((lang, idx) => (
-                    <div key={idx} style={{ color: '#666' }}>
-                      <span style={{ fontWeight: 500 }}>{lang.name}:</span> {lang.value}%
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </Card>
+          <LanguageDistribution
+            languageDataForChart={languageDataForChart}
+            allLanguagesData={allLanguagesData}
+          />
         </Col>
 
-        {/* Aggregate Stance Distribution */}
         <Col xs={24} sm={12}>
-          <Card title="Overall Stance Distribution">
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={[
-                    { name: 'Support', value: stanceData[0].support },
-                    { name: 'Oppose', value: stanceData[0].oppose },
-                    { name: 'Neutral', value: stanceData[0].neutral },
-                    { name: 'Indifferent', value: stanceData[0].indifferent }
-                  ]}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, value }) => `${name}: ${value}%`}
-                  outerRadius={80}
-                  dataKey="value"
-                >
-                  {[0, 1, 2, 3].map((index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </Card>
+          <StanceDistribution stanceData={stanceData} />
         </Col>
 
-        {/* Communication Style Breakdown */}
         <Col xs={24} sm={12}>
-          <Card title="Communication Style Distribution">
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={communicationStyleData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="value" fill="#667eea" name="%" />
-              </BarChart>
-            </ResponsiveContainer>
-          </Card>
+          <CommunicationStyle communicationStyleData={communicationStyleData} />
         </Col>
 
-        {/* VAD Scores */}
         <Col xs={24} sm={12}>
-          <Card title="Emotional Dimensions (VAD)">
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={vadData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="dimension" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="score" fill="#82CA9D" name="Score %" />
-              </BarChart>
-            </ResponsiveContainer>
-          </Card>
+          <VADScores vadData={vadData} />
         </Col>
 
-        {/* Competitor Mentions */}
         {competitorData.length > 0 && (
           <Col xs={24} sm={12}>
-            <Card title="Competitor Mentions">
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={competitorData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="share" fill="#FFBB28" name="Share %" />
-                </BarChart>
-              </ResponsiveContainer>
-            </Card>
+            <CompetitorMentions competitorData={competitorData} />
           </Col>
         )}
 
-        {/* Churn Reasons */}
         {churnReasonsData.length > 0 && (
           <Col xs={24} sm={12}>
-            <Card title="Churn Reasons">
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={churnReasonsData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="reason" angle={-45} textAnchor="end" height={80} />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="count" fill="#FF8042" name="Mentions" />
-                </BarChart>
-              </ResponsiveContainer>
-            </Card>
+            <ChurnReasons churnReasonsData={churnReasonsData} />
           </Col>
         )}
       </Row>
 
-      {/* Individual Thread Analysis */}
-      <Card style={{ marginTop: '30px' }}>
-        <Row justify="space-between" align="middle" style={{ marginBottom: '16px' }}>
-          <div>
-            <Typography.Title level={3} style={{ margin: 0 }}>Individual Comment Thread Analysis</Typography.Title>
-            <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0 0' }}>
-              Page {currentPage} of {Math.ceil(totalThreads / pageSize) || 1} - Click to expand for details
-            </Typography.Paragraph>
-          </div>
-          <Select
-            value={pageSize}
-            onChange={setPageSize}
-            style={{ width: 120 }}
-          >
-            <Select.Option value={5}>5 per page</Select.Option>
-            <Select.Option value={7}>7 per page</Select.Option>
-            <Select.Option value={10}>10 per page</Select.Option>
-            <Select.Option value={25}>25 per page</Select.Option>
-            <Select.Option value={50}>50 per page</Select.Option>
-          </Select>
-        </Row>
-        <Divider style={{ margin: '16px 0' }} />
-
-        {/* Sentiment Distribution Chart */}
-        {moodTrendData.length > 0 && (
-          <div style={{ marginBottom: '24px' }}>
-            <Typography.Title level={4} style={{ margin: '0 0 12px 0' }}>
-              Sentiment Distribution
-            </Typography.Title>
-            <ResponsiveContainer width="100%" height={350}>
-              <BarChart data={moodTrendData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="thread"
-                  angle={-45}
-                  textAnchor="end"
-                  height={90}
-                  interval={0}
-                  tick={{ fontSize: 11 }}
-                />
-                <YAxis label={{ value: 'Percentage (%)', angle: -90, position: 'insideLeft', offset: 10 }} />
-                <Tooltip
-                  formatter={(value) => `${value}%`}
-                  labelFormatter={(label) => `Thread ${label}`}
-                  contentStyle={{ backgroundColor: 'rgba(255, 255, 255, 0.95)' }}
-                />
-                <Legend wrapperStyle={{ paddingTop: '16px' }} />
-                <Bar dataKey="positive" fill="#00C49F" name="Positive %" />
-                <Bar dataKey="neutral" fill="#FFBB28" name="Neutral %" />
-                <Bar dataKey="negative" fill="#FF8042" name="Negative %" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-
-        <Collapse
-          items={paginatedData.map((thread, threadIndex) => ({
-            key: thread.id,
-            label: (
-              <Space>
-                <Typography.Text strong>
-                  #{startIdx + threadIndex + 1}. {thread.dominant_topic.replace(/_/g, ' ')}
-                </Typography.Text>
-                <Tag color={thread.trust_level > 0.6 ? 'green' : 'orange'}>
-                  Trust: {(thread.trust_level * 100).toFixed(0)}%
-                </Tag>
-                <Tag color={thread.mood.positive > thread.mood.negative ? 'blue' : 'red'}>
-                  {thread.mood.positive > thread.mood.negative ? '😊 Positive' : '😟 Negative'}
-                </Tag>
-                <Tag>{thread.topics.length} topics</Tag>
-              </Space>
-            ),
-            children: (
-              <Space direction="vertical" style={{ width: '100%' }} size="large">
-                {thread.topics.map((topic, index) => (
-                  <Card key={topic.topic_id} size="small" style={{ background: '#fafafa' }}>
-                    <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                      <div>
-                        <Space>
-                          <Typography.Text strong>
-                            {index + 1}. {topic.topic.replace(/_/g, ' ')}
-                          </Typography.Text>
-                          <Tag color="purple">{(topic.weight * 100).toFixed(0)}% Weight</Tag>
-                        </Space>
-                        <Divider style={{ margin: '8px 0' }} />
-                        <Row gutter={16}>
-                          <Col span={8}>
-                            <Typography.Text>
-                              <strong>Target:</strong> {topic.target}
-                            </Typography.Text>
-                          </Col>
-                          <Col span={8}>
-                            <Typography.Text>
-                              <strong>Polarization:</strong> {(topic.polarization_degree * 100).toFixed(0)}%
-                            </Typography.Text>
-                          </Col>
-                          <Col span={8}>
-                            <Typography.Text>
-                              <strong>Conflict:</strong> {(topic.conflict_intensity * 100).toFixed(0)}%
-                            </Typography.Text>
-                          </Col>
-                        </Row>
-                      </div>
-
-                      <div>
-                        <Typography.Text strong>Categories</Typography.Text>
-                        <Space wrap style={{ marginTop: '8px' }}>
-                          {topic.categories.map((cat, i) => (
-                            <Tag key={i} color="blue">{cat}</Tag>
-                          ))}
-                        </Space>
-                      </div>
-
-                      <div>
-                        <Typography.Text strong>Keywords</Typography.Text>
-                        <Space wrap style={{ marginTop: '8px' }}>
-                          {topic.keywords.map((keyword, i) => (
-                            <Tag key={i} color="orange">{keyword}</Tag>
-                          ))}
-                        </Space>
-                      </div>
-
-                      <div>
-                        <Typography.Text strong>Emotions Detected</Typography.Text>
-                        <Divider style={{ margin: '8px 0' }} />
-                        {topic.emotions?.map((emotion, i) => (
-                          <div key={i} style={{ marginBottom: '12px', paddingBottom: '12px', borderBottom: i < topic.emotions.length - 1 ? '1px solid #e0e0e0' : 'none' }}>
-                            <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                              <Typography.Text strong>{emotion.emotion}</Typography.Text>
-                              <Progress
-                                type="circle"
-                                percent={Math.round(emotion.intensity * 100)}
-                                width={50}
-                              />
-                            </Space>
-                            <Typography.Paragraph style={{ marginTop: '8px', marginBottom: 0, color: '#666' }}>
-                              {emotion.description}
-                            </Typography.Paragraph>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Communication Style */}
-                      <div>
-                        <Typography.Text strong>Communication Style</Typography.Text>
-                        <Divider style={{ margin: '8px 0' }} />
-                        <Row gutter={16}>
-                          <Col span={12}>
-                            <Typography.Text>Aggressive: {(topic.communication_style.aggressive * 100).toFixed(0)}%</Typography.Text>
-                            <Progress percent={Math.round(topic.communication_style.aggressive * 100)} />
-                          </Col>
-                          <Col span={12}>
-                            <Typography.Text>Ironic: {(topic.communication_style.ironic * 100).toFixed(0)}%</Typography.Text>
-                            <Progress percent={Math.round(topic.communication_style.ironic * 100)} />
-                          </Col>
-                          <Col span={12}>
-                            <Typography.Text>Constructive: {(topic.communication_style.constructive * 100).toFixed(0)}%</Typography.Text>
-                            <Progress percent={Math.round(topic.communication_style.constructive * 100)} />
-                          </Col>
-                          <Col span={12}>
-                            <Typography.Text>Passive: {(topic.communication_style.passive * 100).toFixed(0)}%</Typography.Text>
-                            <Progress percent={Math.round(topic.communication_style.passive * 100)} />
-                          </Col>
-                        </Row>
-                      </div>
-
-                      {/* VAD Scores */}
-                      <div>
-                        <Typography.Text strong>Emotional Dimensions</Typography.Text>
-                        <Divider style={{ margin: '8px 0' }} />
-                        <Row gutter={16}>
-                          <Col span={8}>
-                            <Typography.Text>Valence: {(topic.vad.valence * 100).toFixed(0)}%</Typography.Text>
-                            <Progress percent={Math.round(topic.vad.valence * 100)} strokeColor="#52c41a" />
-                          </Col>
-                          <Col span={8}>
-                            <Typography.Text>Arousal: {(topic.vad.arousal * 100).toFixed(0)}%</Typography.Text>
-                            <Progress percent={Math.round(topic.vad.arousal * 100)} strokeColor="#faad14" />
-                          </Col>
-                          <Col span={8}>
-                            <Typography.Text>Dominance: {(topic.vad.dominance * 100).toFixed(0)}%</Typography.Text>
-                            <Progress percent={Math.round(topic.vad.dominance * 100)} strokeColor="#1890ff" />
-                          </Col>
-                        </Row>
-                      </div>
-
-                      {/* Competitor Analysis */}
-                      {topic.competitor_mentions && topic.competitor_mentions.length > 0 && (
-                        <div>
-                          <Typography.Text strong>Competitor Mentions</Typography.Text>
-                          <Divider style={{ margin: '8px 0' }} />
-                          {topic.competitor_mentions.map((competitor, i) => (
-                            <div key={i} style={{ marginBottom: '8px', padding: '8px', background: '#f5f5f5', borderRadius: '4px' }}>
-                              <Space>
-                                <Typography.Text strong>{competitor.name}</Typography.Text>
-                                <Tag color={competitor.sentiment === 'positive' ? 'green' : competitor.sentiment === 'negative' ? 'red' : 'blue'}>
-                                  {competitor.sentiment}
-                                </Tag>
-                                <Typography.Text type="secondary">{(competitor.share * 100).toFixed(0)}% share</Typography.Text>
-                              </Space>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Switching Intent & Churn */}
-                      {(topic.switching_intent > 0 || topic.competitive_disadvantage_detected) && (
-                        <div>
-                          <Typography.Text strong>Risk Indicators</Typography.Text>
-                          <Divider style={{ margin: '8px 0' }} />
-                          <Row gutter={16}>
-                            <Col span={12}>
-                              <Typography.Text>Switching Intent: {(topic.switching_intent * 100).toFixed(0)}%</Typography.Text>
-                              <Progress
-                                percent={Math.round(topic.switching_intent * 100)}
-                                strokeColor={topic.switching_intent > 0.3 ? '#ff4d4f' : '#52c41a'}
-                              />
-                            </Col>
-                            {topic.competitive_disadvantage_detected && (
-                              <Col span={12}>
-                                <Tag color="red" style={{ marginBottom: '8px' }}>
-                                  ⚠️ Competitive Disadvantage Detected
-                                </Tag>
-                              </Col>
-                            )}
-                          </Row>
-                          {topic.churn_reasons && topic.churn_reasons.length > 0 && (
-                            <div style={{ marginTop: '12px' }}>
-                              <Typography.Text type="secondary" style={{ fontSize: '0.85em' }}>Churn reasons:</Typography.Text>
-                              <Space wrap style={{ marginTop: '6px' }}>
-                                {topic.churn_reasons.map((reason, i) => (
-                                  <Tag key={i} color="orange">{reason.replace(/_/g, ' ')}</Tag>
-                                ))}
-                              </Space>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </Space>
-                  </Card>
-                ))}
-              </Space>
-            ),
-          }))}
-        />
-
-        {/* Pagination Controls */}
-        <div style={{ marginTop: '24px', textAlign: 'center' }}>
-          <Pagination
-            current={currentPage}
-            pageSize={pageSize}
-            total={totalThreads}
-            onChange={setCurrentPage}
-            showSizeChanger={false}
-            style={{ display: 'inline-block' }}
-          />
-        </div>
-      </Card>
+      <ThreadAnalysis
+        currentPage={currentPage}
+        setCurrentPage={setCurrentPage}
+        totalThreads={totalThreads}
+        pageSize={pageSize}
+        setPageSize={setPageSize}
+        moodTrendData={moodTrendData}
+        paginatedData={paginatedData}
+        startIdx={startIdx}
+      />
     </div>
   );
 }
