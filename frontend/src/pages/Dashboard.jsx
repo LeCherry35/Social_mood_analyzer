@@ -502,22 +502,6 @@ function Dashboard() {
 
       {/* Charts Grid */}
       <Row gutter={[16, 16]} style={{ marginBottom: '30px' }}>
-        {/* Topic Frequency Across All Threads - Limited to Top 15 */}
-        <Col xs={24}>
-          <Card title={`Top 15 Topics (${allTopics.length ? Object.keys(allTopics).length : 0} unique total)`}>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={topTopicsData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="topic" angle={-45} textAnchor="end" height={100} />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="count" fill="#667eea" name="Times Mentioned" />
-              </BarChart>
-            </ResponsiveContainer>
-          </Card>
-        </Col>
-
         {/* Country Distribution */}
         <Col xs={24} sm={12}>
           <Card title={`Geographic Distribution (Top 5 + Others)`}>
