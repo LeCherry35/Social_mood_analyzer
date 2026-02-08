@@ -85,15 +85,33 @@ services:
       - app-network
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
     platform: linux/amd64
     container_name: frontend
+    depends_on:
+      - node-api
+    expose:
+      - "80"
+    networks:
+      - app-network
+
+  gateway:
+    build: ./gateway
+    container_name: gateway
     ports:
       - "3000:80"
     depends_on:
+      - frontend
       - node-api
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/gateway/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
 
   agents:
    build: ./agents
@@ -146,6 +164,7 @@ services:
 volumes:
   mongo_data:
   rabbitmq_data:
+  postgres_data:
 
 networks:
   app-network:
