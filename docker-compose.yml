@@ -75,8 +75,8 @@ services:
       NODE_ENV: production
       COLLECTOR_URL: http://collector:8000
     depends_on:
-      - mongo
-      - rabbitmq
+      mongo:
+        condition: service_healthy
     expose:
       - "3001"
     networks:

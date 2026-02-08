@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     anthropic_temperature: float = Field(default=0.0, alias="ANTHROPIC_TEMPERATURE")
     validator_batch_size: int = Field(default=20, alias="VALIDATOR_BATCH_SIZE")
 
+    # Collect request defaults
+    default_threshold: float = Field(default=0.6, alias="DEFAULT_THRESHOLD")
+    default_chunk_size: int = Field(default=2000, alias="DEFAULT_CHUNK_SIZE")
+    default_max_total_comments: int = Field(default=500, alias="DEFAULT_MAX_TOTAL_COMMENTS")
+    default_top_k: int = Field(default=10, alias="DEFAULT_TOP_K")
+
 
 
 def get_settings() -> Settings:

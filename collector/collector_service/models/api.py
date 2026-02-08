@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field, model_validator
 from typing import List, Optional
 from uuid import UUID
 
+from collector_service.core.config import get_settings
+
 
 def _default_date_from() -> str:
     return (date.today() - timedelta(days=7)).isoformat()
@@ -17,11 +19,11 @@ class CollectRequest(BaseModel):
     query: str = Field(..., min_length=1)
     date_from: str = Field(default_factory=_default_date_from, description="Start of search interval, YYYY-MM-DD")
     date_to: str = Field(default_factory=_default_date_to, description="End of search interval, YYYY-MM-DD")
-    top_k: int = Field(default=10, ge=1, le=50)
+    top_k: int = Field(default_factory=lambda: get_settings().default_top_k, ge=1, le=50)
     sources: List[str] = Field(default_factory=lambda: ["youtube"])
-    threshold: float = Field(default=0.6, ge=0.0, le=1.0)
-    chunk_size: int = Field(default=2000, ge=200, le=20000)
-    max_total_comments: int = Field(default=500, ge=1, le=5000)
+    threshold: float = Field(default_factory=lambda: get_settings().default_threshold, ge=0.0, le=1.0)
+    chunk_size: int = Field(default_factory=lambda: get_settings().default_chunk_size, ge=200, le=20000)
+    max_total_comments: int = Field(default_factory=lambda: get_settings().default_max_total_comments, ge=1, le=5000)
 
     @model_validator(mode="after")
     def _validate_dates(self):
