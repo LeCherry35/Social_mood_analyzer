@@ -20,37 +20,47 @@ function Dashboard() {
   const [filterTrustLevel, setFilterTrustLevel] = useState(null);
   const [filterSentiment, setFilterSentiment] = useState(null);
 
-  // Fetch analytics data and request info on component mount
+  // Fetch request info once on component mount
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchRequestInfo = async () => {
       try {
-        setError(null);
-        const [analyticsResponse, requestInfoResponse] = await Promise.all([
-          getAnalytics(),
-          getRequestInfo().catch(() => null)
-        ]);
-        setAnalyticsData(Array.isArray(analyticsResponse) ? analyticsResponse : analyticsResponse.data || []);
+        const requestInfoResponse = await getRequestInfo().catch(() => null);
         setRequestInfo(requestInfoResponse);
       } catch (err) {
-        console.error('Failed to fetch data:', err);
-        setError(err.message || 'Failed to load data');
+        console.error('Failed to fetch request info:', err);
+      }
+    };
+
+    fetchRequestInfo();
+  }, []);
+
+  // Fetch analytics data continuously (data comes in portions)
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        setError(null);
+        const analyticsResponse = await getAnalytics();
+        setAnalyticsData(Array.isArray(analyticsResponse) ? analyticsResponse : analyticsResponse.data || []);
+      } catch (err) {
+        console.error('Failed to fetch analytics:', err);
+        setError(err.message || 'Failed to load analytics data');
         setAnalyticsData([]);
       }
     };
 
     // Initial fetch
-    fetchData();
+    fetchAnalytics();
 
-    // Set up polling - fetch every 5 seconds if no data
+    // Set up polling - fetch every 5 seconds continuously (data comes in portions)
     const pollInterval = setInterval(() => {
-      if (analyticsData.length === 0 && !error) {
-        fetchData();
+      if (!error) {
+        fetchAnalytics();
       }
     }, 5000);
 
     // Cleanup interval on unmount
     return () => clearInterval(pollInterval);
-  }, [analyticsData.length, error]);
+  }, [error]);
 
   // Handle error state
   if (error) {
