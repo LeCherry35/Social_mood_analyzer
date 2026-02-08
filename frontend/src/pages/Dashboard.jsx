@@ -385,7 +385,7 @@ function Dashboard() {
               }}
               allowClear
             >
-              <Select.Option value="high">High (>60%)</Select.Option>
+              <Select.Option value="high">High (&gt;60%)</Select.Option>
               <Select.Option value="medium">Medium (40-60%)</Select.Option>
               <Select.Option value="low">Low (&lt;40%)</Select.Option>
             </Select>
