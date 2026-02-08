@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
-const healthRoutes = require('./routes/health');
+const routes = require('./routes/routes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -22,16 +22,11 @@ connectDB();
 app.get('/', (req, res) => {
   res.json({
     message: 'Social_mood_analyzer API Service',
-    version: '1.0.0',
-    endpoints: {
-      health: '/health',
-      api: '/api/health'
-    }
+    version: '1.0.0'
   });
 });
 
-app.use('/', healthRoutes);
-app.use('/api', healthRoutes);
+app.use('/', routes);
 
 app.use((req, res) => {
   res.status(404).json({
