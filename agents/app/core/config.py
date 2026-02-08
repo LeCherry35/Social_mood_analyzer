@@ -8,6 +8,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     INFERENCE_API_KEY: str | None = None
+    MODEL: str = "claude-sonnet-4-5-20250929"
 
     model_config = SettingsConfigDict(
         env_file=str(PROJECT_ROOT / ".env"),
