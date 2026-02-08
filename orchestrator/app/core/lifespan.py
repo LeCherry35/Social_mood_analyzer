@@ -33,14 +33,6 @@ async def _ensure_mongo_collections(db) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    # Initialize LLM client (optional)
-    api_key = settings.INFERENCE_API_KEY
-    client_kwargs = {}
-    if api_key:
-        client_kwargs["api_key"] = api_key
-    app.state.llm_client = Client(**client_kwargs)
-    logger.info("LLM client initialized.")
-
     # Initialize MongoDB client
     app.state.mongo_client = AsyncIOMotorClient(settings.MONGODB_URI)
     app.state.mongo_db = app.state.mongo_client[settings.MONGODB_DATABASE]

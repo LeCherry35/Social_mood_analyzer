@@ -7,9 +7,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    # LLM
-    INFERENCE_API_KEY: str | None = None
-
     # RabbitMQ
     RABBITMQ_URI: str | None = None
     RABBITMQ_PREFETCH: int = 10
@@ -49,7 +46,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check_required_fields(self):
-        required_fields = ["INFERENCE_API_KEY", "RABBITMQ_URI", "MONGODB_URI"]
+        required_fields = ["RABBITMQ_URI", "MONGODB_URI"]
         missing = [
             field for field in required_fields
             if not getattr(self, field) or not str(getattr(self, field)).strip()
