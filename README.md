@@ -1,12 +1,12 @@
 # Social Mood Analyzer
 
-Orchestrated Agent System for Analyzing Public Discourse, Emotions, Stance, and Polarization
+Orchestrated Agentic System for Analyzing Public Discourse, Emotions, Stance, and Polarization
 
 ---
 
 ## Overview
 
-**Social Mood Analyzer** is a distributed, agent analytical system designed to process large volumes of public discussions (YouTube, Reddit, Facebook, Instagram, etc.) and transform them into structured, business‑ready insights.
+**Social Mood Analyzer** is a distributed, analytical agentic system designed to process large volumes of public discussions (YouTube, Reddit, Facebook, Instagram, etc.) and transform them into structured, business‑ready insights.
 
 At the current stage of implementation, data collection is carried out from YouTube. Currently, data collection is performed on request, but it is possible to implement cron launch.
 
@@ -37,7 +37,7 @@ The architecture is optimized for:
 ## Tech Stack
 
 - **Python 3.11**
-- **FastAPI** — orchestrator & agent interface
+- **FastAPI** — collector, orchestrator & agents interface
 - **RabbitMQ** — async message broker
 - **MongoDB** — document storage
 - **Docker / Docker Compose** — local orchestration
@@ -100,6 +100,7 @@ docker compose -p social_mood_analyzer down
 | Component   | URL |
 |-------------|----|
 | Frontend    | http://localhost:3000 |
+| Middleware  | http://localhost:3000/api* |
 | Agent API   | http://localhost:8000 |
 | RabbitMQ UI | http://localhost:15672 |
 | MongoDB     | mongodb://localhost:27017 |
