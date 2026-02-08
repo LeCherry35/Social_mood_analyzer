@@ -4,7 +4,7 @@ import {
   BarChart, Bar, PieChart, Pie, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, Cell, ResponsiveContainer
 } from 'recharts';
-import { Card, Row, Col, Statistic, Collapse, Tag, Progress, Space, Divider, Typography, Alert, Spin } from 'antd';
+import { Card, Row, Col, Statistic, Collapse, Tag, Progress, Space, Divider, Typography, Alert, Spin, Pagination, Input, Select, Button } from 'antd';
 import { ArrowUpOutlined, ArrowDownOutlined, WarningOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
@@ -14,6 +14,11 @@ function Dashboard() {
   const [analyticsData, setAnalyticsData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [searchDominantTopic, setSearchDominantTopic] = useState('');
+  const [filterTrustLevel, setFilterTrustLevel] = useState(null);
+  const [filterSentiment, setFilterSentiment] = useState(null);
 
   // Fetch analytics data on component mount
   useEffect(() => {
@@ -73,20 +78,49 @@ function Dashboard() {
 
   const mockAnalyticsData = analyticsData;
 
-  // Calculate aggregate metrics across all threads
-  const totalThreads = mockAnalyticsData.length;
+  // Filter data based on user selections
+  const filteredData = mockAnalyticsData.filter(thread => {
+    const matchesTopic = !searchDominantTopic ||
+      thread.dominant_topic.toLowerCase().includes(searchDominantTopic.toLowerCase());
+    const matchesTrust = filterTrustLevel === null ||
+      (filterTrustLevel === 'high' && thread.trust_level > 0.6) ||
+      (filterTrustLevel === 'medium' && thread.trust_level >= 0.4 && thread.trust_level <= 0.6) ||
+      (filterTrustLevel === 'low' && thread.trust_level < 0.4);
+    const matchesSentiment = filterSentiment === null ||
+      (filterSentiment === 'positive' && thread.mood.positive > thread.mood.negative) ||
+      (filterSentiment === 'negative' && thread.mood.negative > thread.mood.positive) ||
+      (filterSentiment === 'neutral' && thread.mood.neutral > Math.max(thread.mood.positive, thread.mood.negative));
 
-  const avgTrustLevel = mockAnalyticsData.reduce((sum, item) => sum + item.trust_level, 0) / totalThreads;
+    return matchesTopic && matchesTrust && matchesSentiment;
+  });
+
+  // Pagination
+  const totalThreads = filteredData.length;
+  const startIdx = (currentPage - 1) * pageSize;
+  const paginatedData = filteredData.slice(startIdx, startIdx + pageSize);
+
+  // For aggregations, use ALL data (not just paginated) to show overall insights
+  const mockAnalyticsDataForAggregation = mockAnalyticsData;
+
+  const avgTrustLevel = mockAnalyticsDataForAggregation.length > 0
+    ? mockAnalyticsDataForAggregation.reduce((sum, item) => sum + item.trust_level, 0) / mockAnalyticsDataForAggregation.length
+    : 0;
 
   const avgMood = {
-    positive: mockAnalyticsData.reduce((sum, item) => sum + item.mood.positive, 0) / totalThreads,
-    neutral: mockAnalyticsData.reduce((sum, item) => sum + item.mood.neutral, 0) / totalThreads,
-    negative: mockAnalyticsData.reduce((sum, item) => sum + item.mood.negative, 0) / totalThreads
+    positive: mockAnalyticsDataForAggregation.length > 0
+      ? mockAnalyticsDataForAggregation.reduce((sum, item) => sum + item.mood.positive, 0) / mockAnalyticsDataForAggregation.length
+      : 0,
+    neutral: mockAnalyticsDataForAggregation.length > 0
+      ? mockAnalyticsDataForAggregation.reduce((sum, item) => sum + item.mood.neutral, 0) / mockAnalyticsDataForAggregation.length
+      : 0,
+    negative: mockAnalyticsDataForAggregation.length > 0
+      ? mockAnalyticsDataForAggregation.reduce((sum, item) => sum + item.mood.negative, 0) / mockAnalyticsDataForAggregation.length
+      : 0
   };
 
-  // Aggregate all topics across threads
+  // Aggregate all topics across threads (use all data for true distribution)
   const allTopics = {};
-  mockAnalyticsData.forEach(thread => {
+  mockAnalyticsDataForAggregation.forEach(thread => {
     thread.topics.forEach(topic => {
       if (!allTopics[topic.topic]) {
         allTopics[topic.topic] = { count: 0, totalWeight: 0, avgIntensity: 0, intensityCount: 0 };
@@ -128,12 +162,20 @@ function Dashboard() {
       aggregatedCountries[country] += value;
     });
   });
-  const countryData = Object.entries(aggregatedCountries)
+  const allCountriesData = Object.entries(aggregatedCountries)
     .map(([key, value]) => ({
       name: key.toUpperCase(),
       value: parseFloat(((value / totalThreads) * 100).toFixed(1))
     }))
     .sort((a, b) => b.value - a.value);
+
+  // Group countries: show top 5, group rest as "Others"
+  const countryDataForChart = (() => {
+    const top5 = allCountriesData.slice(0, 5);
+    const others = allCountriesData.slice(5);
+    const othersSum = others.reduce((sum, item) => sum + item.value, 0);
+    return othersSum > 0 ? [...top5, { name: 'Others', value: parseFloat(othersSum.toFixed(1)) }] : top5;
+  })();
 
   // Aggregate languages across all threads
   const aggregatedLanguages = {};
@@ -143,17 +185,28 @@ function Dashboard() {
       aggregatedLanguages[lang] += value;
     });
   });
-  const languageData = Object.entries(aggregatedLanguages)
+  const allLanguagesData = Object.entries(aggregatedLanguages)
     .map(([key, value]) => ({
       name: key.toUpperCase(),
       value: parseFloat(((value / totalThreads) * 100).toFixed(1))
     }))
     .sort((a, b) => b.value - a.value);
 
-  // Aggregate stance distribution across all topics
+  // Group languages: show top 5, group rest as "Others"
+  const languageDataForChart = (() => {
+    const top5 = allLanguagesData.slice(0, 5);
+    const others = allLanguagesData.slice(5);
+    const othersSum = others.reduce((sum, item) => sum + item.value, 0);
+    return othersSum > 0 ? [...top5, { name: 'Others', value: parseFloat(othersSum.toFixed(1)) }] : top5;
+  })();
+
+  // Limit topics to top 15 for visualization
+  const topTopicsData = topicFrequencyData.slice(0, 15);
+
+  // Aggregate stance distribution across all topics (use all data)
   const aggregatedStance = { support: 0, oppose: 0, neutral: 0, indifferent: 0 };
   let stanceCount = 0;
-  mockAnalyticsData.forEach(thread => {
+  mockAnalyticsDataForAggregation.forEach(thread => {
     thread.topics.forEach(topic => {
       aggregatedStance.support += topic.stance_distribution.support;
       aggregatedStance.oppose += topic.stance_distribution.oppose;
@@ -172,10 +225,10 @@ function Dashboard() {
     }
   ];
 
-  // Aggregate communication styles across all topics
+  // Aggregate communication styles across all topics (use all data)
   const aggregatedCommunicationStyle = { aggressive: 0, ironic: 0, constructive: 0, passive: 0, positive: 0 };
   let communicationCount = 0;
-  mockAnalyticsData.forEach(thread => {
+  mockAnalyticsDataForAggregation.forEach(thread => {
     thread.topics.forEach(topic => {
       aggregatedCommunicationStyle.aggressive += topic.communication_style.aggressive;
       aggregatedCommunicationStyle.ironic += topic.communication_style.ironic;
@@ -208,10 +261,10 @@ function Dashboard() {
     }
   ];
 
-  // Aggregate VAD (Valence, Arousal, Dominance) scores
+  // Aggregate VAD (Valence, Arousal, Dominance) scores (use all data)
   const aggregatedVAD = { valence: 0, arousal: 0, dominance: 0 };
   let vadCount = 0;
-  mockAnalyticsData.forEach(thread => {
+  mockAnalyticsDataForAggregation.forEach(thread => {
     thread.topics.forEach(topic => {
       aggregatedVAD.valence += topic.vad.valence;
       aggregatedVAD.arousal += topic.vad.arousal;
@@ -234,9 +287,9 @@ function Dashboard() {
     }
   ];
 
-  // Aggregate competitor mentions
+  // Aggregate competitor mentions (use all data)
   const competitorMentions = {};
-  mockAnalyticsData.forEach(thread => {
+  mockAnalyticsDataForAggregation.forEach(thread => {
     thread.topics.forEach(topic => {
       topic.competitor_mentions.forEach(competitor => {
         if (!competitorMentions[competitor.name]) {
@@ -254,13 +307,13 @@ function Dashboard() {
     }))
     .sort((a, b) => b.share - a.share);
 
-  // Calculate switching intent and competitive disadvantages
+  // Calculate switching intent and competitive disadvantages (use all data)
   let totalSwitchingIntent = 0;
   let switchingIntentCount = 0;
   let competitiveDisadvantageThreads = 0;
   const allChurnReasons = {};
 
-  mockAnalyticsData.forEach(thread => {
+  mockAnalyticsDataForAggregation.forEach(thread => {
     thread.topics.forEach(topic => {
       if (topic.switching_intent > 0) {
         totalSwitchingIntent += topic.switching_intent;
@@ -305,6 +358,71 @@ function Dashboard() {
           closable
         />
       )}
+
+      {/* Filters Section */}
+      <Card style={{ marginBottom: '20px', background: '#fafafa' }}>
+        <Typography.Title level={5} style={{ marginTop: 0 }}>
+          Filters & Search
+        </Typography.Title>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={12} lg={6}>
+            <Input
+              placeholder="Search by dominant topic..."
+              value={searchDominantTopic}
+              onChange={(e) => {
+                setSearchDominantTopic(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </Col>
+          <Col xs={24} sm={12} lg={6}>
+            <Select
+              placeholder="Filter by trust level"
+              value={filterTrustLevel}
+              onChange={(val) => {
+                setFilterTrustLevel(val);
+                setCurrentPage(1);
+              }}
+              allowClear
+            >
+              <Select.Option value="high">High (>60%)</Select.Option>
+              <Select.Option value="medium">Medium (40-60%)</Select.Option>
+              <Select.Option value="low">Low (&lt;40%)</Select.Option>
+            </Select>
+          </Col>
+          <Col xs={24} sm={12} lg={6}>
+            <Select
+              placeholder="Filter by sentiment"
+              value={filterSentiment}
+              onChange={(val) => {
+                setFilterSentiment(val);
+                setCurrentPage(1);
+              }}
+              allowClear
+            >
+              <Select.Option value="positive">Positive</Select.Option>
+              <Select.Option value="negative">Negative</Select.Option>
+              <Select.Option value="neutral">Neutral</Select.Option>
+            </Select>
+          </Col>
+          <Col xs={24} sm={12} lg={6}>
+            <Button
+              block
+              onClick={() => {
+                setSearchDominantTopic('');
+                setFilterTrustLevel(null);
+                setFilterSentiment(null);
+                setCurrentPage(1);
+              }}
+            >
+              Clear Filters
+            </Button>
+          </Col>
+        </Row>
+        <div style={{ marginTop: '12px', color: '#666', fontSize: '0.9rem' }}>
+          Showing {paginatedData.length} of {totalThreads} threads (from {mockAnalyticsDataForAggregation.length} total)
+        </div>
+      </Card>
 
       {/* Aggregate Metrics */}
       <Row gutter={[16, 16]} style={{ marginBottom: '30px' }}>
@@ -366,11 +484,11 @@ function Dashboard() {
 
       {/* Charts Grid */}
       <Row gutter={[16, 16]} style={{ marginBottom: '30px' }}>
-        {/* Topic Frequency Across All Threads */}
+        {/* Topic Frequency Across All Threads - Limited to Top 15 */}
         <Col xs={24}>
-          <Card title="Topic Frequency Across All Comment Threads">
+          <Card title={`Top 15 Topics (${allTopics.length ? Object.keys(allTopics).length : 0} unique total)`}>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={topicFrequencyData}>
+              <BarChart data={topTopicsData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="topic" angle={-45} textAnchor="end" height={100} />
                 <YAxis />
@@ -402,51 +520,81 @@ function Dashboard() {
 
         {/* Country Distribution */}
         <Col xs={24} sm={12}>
-          <Card title="Geographic Distribution">
+          <Card title={`Geographic Distribution (Top 5 + Others)`}>
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie
-                  data={countryData}
+                  data={countryDataForChart}
                   cx="50%"
                   cy="50%"
-                  labelLine={false}
+                  labelLine={true}
                   label={({ name, value }) => `${name}: ${value}%`}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
                 >
-                  {countryData.map((entry, index) => (
+                  {countryDataForChart.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip formatter={(value) => `${value}%`} />
               </PieChart>
             </ResponsiveContainer>
+            {/* Show all countries in a compact table */}
+            {allCountriesData.length > 5 && (
+              <div style={{ marginTop: '12px', fontSize: '0.85rem', maxHeight: '150px', overflowY: 'auto' }}>
+                <Typography.Text strong style={{ display: 'block', marginBottom: '8px' }}>
+                  All Countries:
+                </Typography.Text>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
+                  {allCountriesData.map((country, idx) => (
+                    <div key={idx} style={{ color: '#666' }}>
+                      <span style={{ fontWeight: 500 }}>{country.name}:</span> {country.value}%
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </Card>
         </Col>
 
         {/* Language Distribution */}
         <Col xs={24} sm={12}>
-          <Card title="Language Distribution">
+          <Card title={`Language Distribution (Top 5 + Others)`}>
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie
-                  data={languageData}
+                  data={languageDataForChart}
                   cx="50%"
                   cy="50%"
-                  labelLine={false}
+                  labelLine={true}
                   label={({ name, value }) => `${name}: ${value}%`}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
                 >
-                  {languageData.map((entry, index) => (
+                  {languageDataForChart.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip formatter={(value) => `${value}%`} />
               </PieChart>
             </ResponsiveContainer>
+            {/* Show all languages in a compact table */}
+            {allLanguagesData.length > 5 && (
+              <div style={{ marginTop: '12px', fontSize: '0.85rem', maxHeight: '150px', overflowY: 'auto' }}>
+                <Typography.Text strong style={{ display: 'block', marginBottom: '8px' }}>
+                  All Languages:
+                </Typography.Text>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
+                  {allLanguagesData.map((lang, idx) => (
+                    <div key={idx} style={{ color: '#666' }}>
+                      <span style={{ fontWeight: 500 }}>{lang.name}:</span> {lang.value}%
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </Card>
         </Col>
 
@@ -546,19 +694,33 @@ function Dashboard() {
 
       {/* Individual Thread Analysis */}
       <Card style={{ marginTop: '30px' }}>
-        <Typography.Title level={3}>Individual Comment Thread Analysis</Typography.Title>
-        <Typography.Paragraph type="secondary">
-          Click on any thread to expand and see detailed analysis
-        </Typography.Paragraph>
+        <Row justify="space-between" align="middle" style={{ marginBottom: '16px' }}>
+          <div>
+            <Typography.Title level={3} style={{ margin: 0 }}>Individual Comment Thread Analysis</Typography.Title>
+            <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0 0' }}>
+              Page {currentPage} of {Math.ceil(totalThreads / pageSize) || 1} - Click to expand for details
+            </Typography.Paragraph>
+          </div>
+          <Select
+            value={pageSize}
+            onChange={setPageSize}
+            style={{ width: 120 }}
+          >
+            <Select.Option value={5}>5 per page</Select.Option>
+            <Select.Option value={10}>10 per page</Select.Option>
+            <Select.Option value={25}>25 per page</Select.Option>
+            <Select.Option value={50}>50 per page</Select.Option>
+          </Select>
+        </Row>
         <Divider style={{ margin: '16px 0' }} />
 
         <Collapse
-          items={mockAnalyticsData.map((thread, threadIndex) => ({
+          items={paginatedData.map((thread, threadIndex) => ({
             key: thread.id,
             label: (
               <Space>
                 <Typography.Text strong>
-                  Thread {threadIndex + 1}: {thread.dominant_topic.replace(/_/g, ' ')}
+                  #{startIdx + threadIndex + 1}. {thread.dominant_topic.replace(/_/g, ' ')}
                 </Typography.Text>
                 <Tag color={thread.trust_level > 0.6 ? 'green' : 'orange'}>
                   Trust: {(thread.trust_level * 100).toFixed(0)}%
@@ -742,6 +904,18 @@ function Dashboard() {
             ),
           }))}
         />
+
+        {/* Pagination Controls */}
+        <div style={{ marginTop: '24px', textAlign: 'center' }}>
+          <Pagination
+            current={currentPage}
+            pageSize={pageSize}
+            total={totalThreads}
+            onChange={setCurrentPage}
+            showSizeChanger={false}
+            style={{ display: 'inline-block' }}
+          />
+        </div>
       </Card>
     </div>
   );
