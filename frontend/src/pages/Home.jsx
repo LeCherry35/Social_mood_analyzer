@@ -1,7 +1,8 @@
-import { Card, Row, Col, Typography, Input, Button, Space, DatePicker, Alert } from 'antd'
+import { Card, Row, Col, Typography, Input, Button, Space, DatePicker } from 'antd'
 import { SendOutlined, DatabaseOutlined } from '@ant-design/icons'
 import { useState } from 'react'
 import { submitAnalysis } from '../services/api'
+import { showSuccess, showError } from '../services/notification'
 
 const { Title, Paragraph } = Typography
 
@@ -9,23 +10,19 @@ function Home() {
   const [request, setRequest] = useState('')
   const [dateRange, setDateRange] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState(false)
-  const [error, setError] = useState(null)
 
   const handleSubmit = async () => {
     if (!request.trim()) {
-      setError('Please enter a request')
+      showError('Invalid Input', 'Please enter a request')
       return
     }
 
     if (!dateRange || dateRange.length !== 2) {
-      setError('Please select both start and end dates')
+      showError('Invalid Dates', 'Please select both start and end dates')
       return
     }
 
     setLoading(true)
-    setError(null)
-    setResult(false)
 
     try {
       await submitAnalysis(
@@ -34,11 +31,11 @@ function Home() {
         dateRange[1].format('YYYY-MM-DD')
       )
 
-      setResult(true)
+      showSuccess('Success', 'The survey has started and will process in the background')
       setRequest('')
       setDateRange(null)
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Failed to submit request')
+      showError('Error', err.response?.data?.message || err.message || 'Failed to submit request')
     } finally {
       setLoading(false)
     }
@@ -68,21 +65,6 @@ function Home() {
             </Space>
           }>
           <Space orientation="vertical" style={{ width: '100%' }} size="middle">
-            {error && (
-              <Alert message={error} type="error" showIcon closable onClose={() => setError(null)} />
-            )}
-
-            {result && (
-              <Alert
-                message="Success"
-                description="The survey has started"
-                type="success"
-                showIcon
-                closable
-                onClose={() => setResult(null)}
-              />
-            )}
-
             <Input
               placeholder="Type your request here..."
               value={request}
