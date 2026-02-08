@@ -37,12 +37,12 @@ export const getHealth = async () => {
   }
 };
 
-export const submitAnalysis = async (query, startDate, endDate) => {
+export const submitAnalysis = async (query, date_from, date_to) => {
   try {
-    const response = await api.post('/collector/collect', {
+    const response = await api.post('/collect', {
       query,
-      date_from: startDate,
-      date_to: endDate
+      date_from,
+      date_to
     });
     return response.data;
   } catch (error) {

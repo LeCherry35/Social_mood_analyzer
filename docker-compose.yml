@@ -75,6 +75,7 @@ services:
       MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
       RABBITMQ_URI: amqp://rabbitmq:5672
       NODE_ENV: production
+      COLLECTOR_URL: http://collector:8000
     depends_on:
       - mongo
       - rabbitmq
@@ -91,7 +92,6 @@ services:
       - "3000:80"
     depends_on:
       - node-api
-      - collector
     networks:
       - app-network
 

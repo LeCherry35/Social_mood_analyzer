@@ -9,7 +9,7 @@ function Home() {
   const [request, setRequest] = useState('')
   const [dateRange, setDateRange] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState(null)
+  const [result, setResult] = useState(false)
   const [error, setError] = useState(null)
 
   const handleSubmit = async () => {
@@ -25,16 +25,16 @@ function Home() {
 
     setLoading(true)
     setError(null)
-    setResult(null)
+    setResult(false)
 
     try {
-      const result = await submitAnalysis(
+      await submitAnalysis(
         request,
         dateRange[0].format('YYYY-MM-DD'),
         dateRange[1].format('YYYY-MM-DD')
       )
 
-      setResult(result)
+      setResult(true)
       setRequest('')
       setDateRange(null)
     } catch (err) {
@@ -75,7 +75,7 @@ function Home() {
             {result && (
               <Alert
                 message="Success"
-                description={result.message}
+                description="The survey has started"
                 type="success"
                 showIcon
                 closable
