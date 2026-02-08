@@ -15,7 +15,7 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(7);
   const [searchDominantTopic, setSearchDominantTopic] = useState('');
   const [filterTrustLevel, setFilterTrustLevel] = useState(null);
   const [filterSentiment, setFilterSentiment] = useState(null);
@@ -121,14 +121,14 @@ function Dashboard() {
   // Aggregate all topics across threads (use all data for true distribution)
   const allTopics = {};
   mockAnalyticsDataForAggregation.forEach(thread => {
-    thread.topics.forEach(topic => {
+    thread?.topics?.forEach(topic => {
       if (!allTopics[topic.topic]) {
         allTopics[topic.topic] = { count: 0, totalWeight: 0, avgIntensity: 0, intensityCount: 0 };
       }
       allTopics[topic.topic].count++;
       allTopics[topic.topic].totalWeight += topic.weight;
 
-      topic.emotions.forEach(emotion => {
+      topic?.emotions?.forEach(emotion => {
         allTopics[topic.topic].avgIntensity += emotion.intensity;
         allTopics[topic.topic].intensityCount++;
       });
@@ -145,9 +145,11 @@ function Dashboard() {
     }))
     .sort((a, b) => b.count - a.count);
 
-  // Prepare mood data for trend chart
-  const moodTrendData = mockAnalyticsData.map((item, index) => ({
-    thread: `T${index + 1}`,
+  // Prepare mood data for paginated threads - will display with bottom pagination
+  const moodTrendData = paginatedData.map((item, index) => ({
+    id: item.id,
+    thread: `#${startIdx + index + 1}`,
+    dominant_topic: item.dominant_topic.replace(/_/g, ' '),
     positive: parseFloat((item.mood.positive * 100).toFixed(1)),
     neutral: parseFloat((item.mood.neutral * 100).toFixed(1)),
     negative: parseFloat((item.mood.negative * 100).toFixed(1)),
@@ -157,7 +159,7 @@ function Dashboard() {
   // Aggregate countries across all threads
   const aggregatedCountries = {};
   mockAnalyticsData.forEach(thread => {
-    Object.entries(thread.countries).forEach(([country, value]) => {
+    Object.entries(thread?.countries || {}).forEach(([country, value]) => {
       if (!aggregatedCountries[country]) aggregatedCountries[country] = 0;
       aggregatedCountries[country] += value;
     });
@@ -180,7 +182,7 @@ function Dashboard() {
   // Aggregate languages across all threads
   const aggregatedLanguages = {};
   mockAnalyticsData.forEach(thread => {
-    Object.entries(thread.languages).forEach(([lang, value]) => {
+    Object.entries(thread?.languages || {}).forEach(([lang, value]) => {
       if (!aggregatedLanguages[lang]) aggregatedLanguages[lang] = 0;
       aggregatedLanguages[lang] += value;
     });
@@ -207,11 +209,11 @@ function Dashboard() {
   const aggregatedStance = { support: 0, oppose: 0, neutral: 0, indifferent: 0 };
   let stanceCount = 0;
   mockAnalyticsDataForAggregation.forEach(thread => {
-    thread.topics.forEach(topic => {
-      aggregatedStance.support += topic.stance_distribution.support;
-      aggregatedStance.oppose += topic.stance_distribution.oppose;
-      aggregatedStance.neutral += topic.stance_distribution.neutral;
-      aggregatedStance.indifferent += topic.stance_distribution.indifferent;
+    thread?.topics?.forEach(topic => {
+      aggregatedStance.support += topic?.stance_distribution?.support || 0;
+      aggregatedStance.oppose += topic?.stance_distribution?.oppose || 0;
+      aggregatedStance.neutral += topic?.stance_distribution?.neutral || 0;
+      aggregatedStance.indifferent += topic?.stance_distribution?.indifferent || 0;
       stanceCount++;
     });
   });
@@ -229,12 +231,12 @@ function Dashboard() {
   const aggregatedCommunicationStyle = { aggressive: 0, ironic: 0, constructive: 0, passive: 0, positive: 0 };
   let communicationCount = 0;
   mockAnalyticsDataForAggregation.forEach(thread => {
-    thread.topics.forEach(topic => {
-      aggregatedCommunicationStyle.aggressive += topic.communication_style.aggressive;
-      aggregatedCommunicationStyle.ironic += topic.communication_style.ironic;
-      aggregatedCommunicationStyle.constructive += topic.communication_style.constructive;
-      aggregatedCommunicationStyle.passive += topic.communication_style.passive;
-      aggregatedCommunicationStyle.positive += topic.communication_style.positive;
+    thread?.topics?.forEach(topic => {
+      aggregatedCommunicationStyle.aggressive += topic?.communication_style?.aggressive || 0;
+      aggregatedCommunicationStyle.ironic += topic?.communication_style?.ironic || 0;
+      aggregatedCommunicationStyle.constructive += topic?.communication_style?.constructive || 0;
+      aggregatedCommunicationStyle.passive += topic?.communication_style?.passive || 0;
+      aggregatedCommunicationStyle.positive += topic?.communication_style?.positive || 0;
       communicationCount++;
     });
   });
@@ -265,10 +267,10 @@ function Dashboard() {
   const aggregatedVAD = { valence: 0, arousal: 0, dominance: 0 };
   let vadCount = 0;
   mockAnalyticsDataForAggregation.forEach(thread => {
-    thread.topics.forEach(topic => {
-      aggregatedVAD.valence += topic.vad.valence;
-      aggregatedVAD.arousal += topic.vad.arousal;
-      aggregatedVAD.dominance += topic.vad.dominance;
+    thread?.topics?.forEach(topic => {
+      aggregatedVAD.valence += topic?.vad?.valence || 0;
+      aggregatedVAD.arousal += topic?.vad?.arousal || 0;
+      aggregatedVAD.dominance += topic?.vad?.dominance || 0;
       vadCount++;
     });
   });
@@ -290,8 +292,8 @@ function Dashboard() {
   // Aggregate competitor mentions (use all data)
   const competitorMentions = {};
   mockAnalyticsDataForAggregation.forEach(thread => {
-    thread.topics.forEach(topic => {
-      topic.competitor_mentions.forEach(competitor => {
+    thread?.topics?.forEach(topic => {
+      topic?.competitor_mentions?.forEach(competitor => {
         if (!competitorMentions[competitor.name]) {
           competitorMentions[competitor.name] = { share: 0, sentiments: {} };
         }
@@ -314,14 +316,14 @@ function Dashboard() {
   const allChurnReasons = {};
 
   mockAnalyticsDataForAggregation.forEach(thread => {
-    thread.topics.forEach(topic => {
-      if (topic.switching_intent > 0) {
+    thread?.topics?.forEach(topic => {
+      if (topic?.switching_intent > 0) {
         totalSwitchingIntent += topic.switching_intent;
         switchingIntentCount++;
       }
-      if (topic.competitive_disadvantage_detected) {
+      if (topic?.competitive_disadvantage_detected) {
         competitiveDisadvantageThreads++;
-        topic.churn_reasons.forEach(reason => {
+        topic?.churn_reasons?.forEach(reason => {
           allChurnReasons[reason] = (allChurnReasons[reason] || 0) + 1;
         });
       }
@@ -495,24 +497,6 @@ function Dashboard() {
                 <Tooltip />
                 <Legend />
                 <Bar dataKey="count" fill="#667eea" name="Times Mentioned" />
-              </BarChart>
-            </ResponsiveContainer>
-          </Card>
-        </Col>
-
-        {/* Sentiment Trend Across Threads */}
-        <Col xs={24}>
-          <Card title="Sentiment Distribution Across Comment Threads">
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={moodTrendData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="thread" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="positive" fill="#00C49F" name="Positive %" />
-                <Bar dataKey="neutral" fill="#FFBB28" name="Neutral %" />
-                <Bar dataKey="negative" fill="#FF8042" name="Negative %" />
               </BarChart>
             </ResponsiveContainer>
           </Card>
@@ -707,12 +691,45 @@ function Dashboard() {
             style={{ width: 120 }}
           >
             <Select.Option value={5}>5 per page</Select.Option>
+            <Select.Option value={7}>7 per page</Select.Option>
             <Select.Option value={10}>10 per page</Select.Option>
             <Select.Option value={25}>25 per page</Select.Option>
             <Select.Option value={50}>50 per page</Select.Option>
           </Select>
         </Row>
         <Divider style={{ margin: '16px 0' }} />
+
+        {/* Sentiment Distribution Chart */}
+        {moodTrendData.length > 0 && (
+          <div style={{ marginBottom: '24px' }}>
+            <Typography.Title level={4} style={{ margin: '0 0 12px 0' }}>
+              Sentiment Distribution
+            </Typography.Title>
+            <ResponsiveContainer width="100%" height={350}>
+              <BarChart data={moodTrendData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="thread"
+                  angle={-45}
+                  textAnchor="end"
+                  height={90}
+                  interval={0}
+                  tick={{ fontSize: 11 }}
+                />
+                <YAxis label={{ value: 'Percentage (%)', angle: -90, position: 'insideLeft', offset: 10 }} />
+                <Tooltip
+                  formatter={(value) => `${value}%`}
+                  labelFormatter={(label) => `Thread ${label}`}
+                  contentStyle={{ backgroundColor: 'rgba(255, 255, 255, 0.95)' }}
+                />
+                <Legend wrapperStyle={{ paddingTop: '16px' }} />
+                <Bar dataKey="positive" fill="#00C49F" name="Positive %" />
+                <Bar dataKey="neutral" fill="#FFBB28" name="Neutral %" />
+                <Bar dataKey="negative" fill="#FF8042" name="Negative %" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
 
         <Collapse
           items={paginatedData.map((thread, threadIndex) => ({
@@ -784,7 +801,7 @@ function Dashboard() {
                       <div>
                         <Typography.Text strong>Emotions Detected</Typography.Text>
                         <Divider style={{ margin: '8px 0' }} />
-                        {topic.emotions.map((emotion, i) => (
+                        {topic.emotions?.map((emotion, i) => (
                           <div key={i} style={{ marginBottom: '12px', paddingBottom: '12px', borderBottom: i < topic.emotions.length - 1 ? '1px solid #e0e0e0' : 'none' }}>
                             <Space style={{ width: '100%', justifyContent: 'space-between' }}>
                               <Typography.Text strong>{emotion.emotion}</Typography.Text>
