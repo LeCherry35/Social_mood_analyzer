@@ -23,58 +23,102 @@ services:
     networks:
       - app-network
 
-  # node-api:
-  #   build: ./node-api
-  #   container_name: node-api
-  #   environment:
-  #     PORT: 3001
-  #     MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
-  #     RABBITMQ_URI: amqp://rabbitmq:5672
-  #     NODE_ENV: production
-  #   depends_on:
-  #     - mongo
-  #     - rabbitmq
-  #   expose:
-  #     - "3001"
-  #   networks:
-  #     - app-network
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./agent/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: social_mood_analyzer
+    networks:
+      - app-network
 
-  # frontend:
-  #   build: ./frontend
-  #   platform: linux/amd64
-  #   container_name: frontend
-  #   ports:
-  #     - "3000:80"
-  #   depends_on:
-  #     - node-api
-  #   networks:
-  #     - app-network
+  node-api:
+    build: ./node-api
+    container_name: node-api
+    environment:
+      PORT: 3001
+      MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
+      RABBITMQ_URI: amqp://rabbitmq:5672
+      NODE_ENV: production
+      FRONTEND_URL: http://localhost:3000
+    depends_on:
+      - mongo
+      - rabbitmq
+    expose:
+      - "3001"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
 
-  # agent:
-  #   build: ./agent
-  #   container_name: agent
-  #   environment:
-  #     PORT: 8000
-  #     MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
-  #     RABBITMQ_URI: amqp://rabbitmq:5672
-  #     ENVIRONMENT: production
-  #     FRONTEND_URL: http://localhost:3000
-  #   depends_on:
-  #     - mongo
-  #     - rabbitmq
-  #   expose:
-  #     - "8000"
-  #   networks:
-  #     - app-network
-  #   healthcheck:
-  #     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
-  #     interval: 30s
-  #     timeout: 3s
-  #     retries: 3
+  agent:
+    build: ./agent
+    container_name: agent
+    environment:
+      PORT: 8000
+      MONGODB_URI: mongodb://root:imnotthepassword@mongo:27017/social_mood_analyzer?authSource=admin
+      POSTGRES_URI: postgresql://postgres:postgres@postgres:5432/social_mood_analyzer
+      RABBITMQ_URI: amqp://rabbitmq:5672
+      ENVIRONMENT: production
+      FRONTEND_URL: http://localhost:3000
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    depends_on:
+      - mongo
+      - rabbitmq
+      - postgres
+    expose:
+      - "8000"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    container_name: frontend
+    depends_on:
+      - node-api
+    expose:
+      - "80"
+    networks:
+      - app-network
+
+  gateway:
+    build: ./gateway
+    container_name: gateway
+    ports:
+      - "3000:80"
+    depends_on:
+      - frontend
+      - node-api
+      - agent
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/gateway/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
 
 volumes:
   mongo_data:
   rabbitmq_data:
+  postgres_data:
 
 networks:
   app-network:
