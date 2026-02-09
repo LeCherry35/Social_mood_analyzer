@@ -1,12 +1,12 @@
 # Social Mood Analyzer
 
-Orchestrated Agentic System for Analyzing Public Discourse, Emotions, Stance, and Polarization
+Orchestrated Agentic System for Analyzing Public Discourse, Emotions, Stance, and Polarization regarding selected topic
 
 ---
 
 ## Overview
 
-**Social Mood Analyzer** is a distributed, analytical agentic system designed to process large volumes of public discussions (YouTube, Reddit, Facebook, Instagram, etc.) and transform them into structured, business‑ready insights.
+**Social Mood Analyzer** is a distributed, analytical agentic system designed to process large volumes of public discussions (YouTube, Reddit, Facebook, Instagram, etc.) and transform them into structured, business‑ready insights about selected topic/product.
 
 At the current stage of implementation, data collection is carried out from YouTube. Currently, data collection is performed on request, but it is possible to implement cron launch.
 
