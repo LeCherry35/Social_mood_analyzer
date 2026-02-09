@@ -77,6 +77,8 @@ Each service has an example `.env` for proper startup.
 | [node-api ](node-api/.env.example)        |
 | [frontend](frontend/.env.example)         |
 
+In provided zip archive all necessary .envs (including API keys) are present
+
 ```bash
 docker compose -p social_mood_analyzer build --no-cache
 ```
